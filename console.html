@@ -1,531 +1,3 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>JARX — Control Total</title>
-<link rel="icon" type="image/png" href="/jarx.png">
-<style>
-  :root {
-    --bg:#000; --elev:#0a0a0c; --glass:rgba(24,24,28,.62);
-    --glass-strong:rgba(30,30,34,.78); --glass-soft:rgba(255,255,255,.045);
-    --sep:rgba(255,255,255,.09); --sep-hi:rgba(255,255,255,.18);
-    --text:#f5f5f7; --muted:#98989f; --muted2:#636369;
-    --blue:#0a84ff; --green:#30d158; --amber:#ff9f0a; --red:#ff453a;
-    --purple:#bf5af2; --teal:#64d2ff;
-    --blue-soft:rgba(10,132,255,.14); --green-soft:rgba(48,209,88,.14);
-    --amber-soft:rgba(255,159,10,.14); --red-soft:rgba(255,69,58,.14);
-    --r:18px; --rs:12px;
-    --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",sans-serif;
-    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
-    --ease:cubic-bezier(.22,1,.36,1);
-    --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
-  }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; padding:0; height:100%; }
-  body {
-    background:var(--bg); color:var(--text); font-family:var(--font);
-    font-size:15px; line-height:1.5; display:flex; flex-direction:column;
-    overflow:hidden; -webkit-font-smoothing:antialiased; letter-spacing:-.01em;
-  }
-  body::before {
-    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
-    background:
-      radial-gradient(900px 520px at 12% -10%, rgba(10,132,255,.09), transparent 70%),
-      radial-gradient(700px 480px at 92% 105%, rgba(94,92,230,.08), transparent 70%);
-  }
-  ::selection { background:rgba(10,132,255,.28); }
-
-  .glass {
-    background:var(--glass);
-    backdrop-filter:blur(28px) saturate(190%);
-    -webkit-backdrop-filter:blur(28px) saturate(190%);
-    border:.5px solid var(--sep-hi);
-    box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 18px 50px rgba(0,0,0,.45);
-  }
-
-  header {
-    display:flex; align-items:center; gap:10px; padding:calc(8px + var(--safe-t)) 16px 8px;
-    min-height:56px; flex-shrink:0; z-index:30; position:relative;
-    background:rgba(10,10,12,.72);
-    backdrop-filter:blur(30px) saturate(190%);
-    -webkit-backdrop-filter:blur(30px) saturate(190%);
-    border-bottom:.5px solid var(--sep);
-  }
-  header img { height:28px; width:auto; max-width:60px; display:block; border-radius:6px; flex-shrink:0; }
-  header .title { font-weight:650; font-size:16px; letter-spacing:-.02em; white-space:nowrap; }
-  header .title small { color:var(--muted); font-weight:400; font-size:11.5px; margin-left:7px; }
-  .spacer { flex:1; }
-  .pill {
-    display:inline-flex; align-items:center; gap:7px; padding:5px 11px;
-    border-radius:999px; font-size:11.5px; font-weight:600;
-    background:var(--glass-soft); border:.5px solid var(--sep); color:var(--muted);
-    transition:all .3s var(--ease); white-space:nowrap;
-  }
-  .pill .dot { width:7px; height:7px; border-radius:50%; background:var(--red); }
-  .pill.on { color:var(--green); background:var(--green-soft); border-color:rgba(48,209,88,.25); }
-  .pill.on .dot { background:var(--green); box-shadow:0 0 10px rgba(48,209,88,.8); }
-  .pill.admin { color:var(--amber); background:var(--amber-soft); border-color:rgba(255,159,10,.28); }
-  .pill.admin .dot { background:var(--amber); box-shadow:0 0 10px rgba(255,159,10,.8); }
-  .pill.target { color:var(--teal); font-family:var(--mono); font-size:10px; letter-spacing:0; }
-  .btn-top {
-    padding:6px 11px; border-radius:9px; font-size:12px; font-weight:600;
-    background:var(--glass-soft); border:.5px solid var(--sep); color:var(--muted);
-    font-family:inherit; cursor:pointer; transition:all .2s var(--ease); white-space:nowrap;
-  }
-  .btn-top:hover { color:var(--text); background:rgba(255,255,255,.1); }
-  .btn-top:active { transform:scale(.96); }
-  .btn-top:disabled { opacity:.35; cursor:default; }
-
-  main { flex:1; display:grid; grid-template-columns:236px minmax(0,1fr) minmax(0,1fr); min-height:0; position:relative; z-index:1; }
-  nav {
-    background:rgba(12,12,14,.6);
-    backdrop-filter:blur(28px); -webkit-backdrop-filter:blur(28px);
-    border-right:.5px solid var(--sep); padding:10px 9px 28px; overflow-y:auto; scrollbar-width:none;
-  }
-  nav::-webkit-scrollbar { display:none; }
-  nav .g { padding:15px 11px 5px; color:var(--muted2); font-size:10px; font-weight:700;
-    letter-spacing:1px; text-transform:uppercase; }
-  nav .g:first-child { padding-top:4px; }
-  nav button {
-    display:flex; align-items:center; gap:10px; width:100%; text-align:left;
-    background:transparent; border:none; color:var(--text); padding:9px 11px;
-    margin:1px 0; border-radius:10px; font-family:inherit; font-size:13px;
-    transition:all .2s var(--ease);
-  }
-  nav button .ico {
-    width:20px; height:20px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
-    font-size:11px; font-weight:700; letter-spacing:.02em; color:var(--muted);
-    border:.5px solid var(--sep); border-radius:6px; background:var(--glass-soft);
-    font-family:var(--mono);
-  }
-  nav button:hover { background:rgba(255,255,255,.055); }
-  nav button:active { transform:scale(.98); }
-  nav button.sel { background:var(--blue-soft); color:var(--blue); font-weight:600; }
-  nav button.sel .ico { color:var(--blue); border-color:rgba(10,132,255,.35); background:rgba(10,132,255,.12); }
-  nav button.locked { opacity:.28; pointer-events:none; }
-  nav button.lock-admin { color:var(--red); background:var(--red-soft); opacity:.75; pointer-events:none; }
-
-  section.panel { overflow-y:auto; padding:24px 26px 36px; min-height:0; animation:up .36s var(--ease) both; }
-  section.panel.out-panel {
-    background:radial-gradient(ellipse at 50% -15%,rgba(10,132,255,.05),transparent 65%),#020203;
-    padding:20px 22px 32px;
-  }
-  @keyframes up { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-  @keyframes in { from { opacity:0; } to { opacity:1; } }
-  @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
-  @keyframes spin { to { transform:rotate(360deg); } }
-
-  .head { display:flex; align-items:center; gap:10px; margin:0 0 16px; padding-bottom:13px;
-    border-bottom:.5px solid var(--sep); }
-  .head h2 { margin:0; font-size:18px; font-weight:700; letter-spacing:-.025em; }
-  .head .sub { color:var(--muted); font-size:12px; }
-  .head .actions { margin-left:auto; display:flex; gap:6px; }
-
-  .hero {
-    background:linear-gradient(135deg,rgba(10,132,255,.14),rgba(94,92,230,.06));
-    border:.5px solid rgba(10,132,255,.26); border-radius:var(--r);
-    padding:18px 20px; margin-bottom:16px;
-    box-shadow:0 1px 0 rgba(255,255,255,.07) inset, 0 14px 40px rgba(0,0,0,.35);
-  }
-  .hero h3 { margin:0 0 5px; font-size:17px; font-weight:700; letter-spacing:-.02em; }
-  .hero p { margin:0 0 12px; color:var(--muted); font-size:12.5px; line-height:1.6; }
-  .card {
-    background:var(--glass); border:.5px solid var(--sep-hi);
-    border-radius:var(--rs); padding:14px 16px; margin-top:10px;
-    box-shadow:0 1px 0 rgba(255,255,255,.05) inset;
-    transition:border-color .25s var(--ease),transform .25s var(--ease);
-    animation:up .38s var(--ease) both;
-  }
-  .card:hover { border-color:rgba(255,255,255,.26); transform:translateY(-1px); }
-  .card h3 { margin:0 0 4px; font-size:14px; font-weight:650; display:flex; align-items:center; gap:8px; }
-  .card p { margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.55; }
-  .group { background:var(--glass); border:.5px solid var(--sep-hi);
-    border-radius:var(--rs); overflow:hidden; margin-top:10px; }
-  .group .row-cell { display:flex; align-items:center; gap:11px; padding:11px 14px;
-    border-bottom:.5px solid var(--sep); font-size:13.5px; }
-  .group .row-cell:last-child { border-bottom:none; }
-  .group .cell-ico { width:28px; height:28px; border-radius:7px; display:flex; align-items:center;
-    justify-content:center; background:var(--glass-soft); border:.5px solid var(--sep);
-    font-size:10px; font-weight:700; font-family:var(--mono); color:var(--muted); flex-shrink:0; }
-  .group .cell-body { flex:1; min-width:0; }
-  .group .cell-title { font-weight:550; }
-  .group .cell-sub { display:block; color:var(--muted2); font-size:10.5px; margin-top:1px; }
-  .tag { font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; flex-shrink:0; }
-  .tag.ok { background:var(--green-soft); color:var(--green); }
-  .tag.warn { background:var(--amber-soft); color:var(--amber); }
-  .tag.bad { background:var(--red-soft); color:var(--red); }
-  .tag.info { background:var(--blue-soft); color:var(--blue); }
-
-  button.btn { font-family:inherit; cursor:pointer; transition:all .22s var(--ease); }
-  .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px;
-    background:var(--blue); color:#fff; border:none; padding:11px 17px;
-    border-radius:10px; font-size:13.5px; font-weight:600; margin-top:13px;
-    box-shadow:0 4px 16px rgba(10,132,255,.22); }
-  .btn:hover:not(:disabled) { filter:brightness(1.12); transform:translateY(-1px); }
-  .btn:active:not(:disabled) { transform:scale(.97); }
-  .btn:disabled { opacity:.42; cursor:default; box-shadow:none; }
-  .btn.green { background:var(--green); color:#03150a; box-shadow:0 4px 16px rgba(48,209,88,.2); }
-  .btn.red { background:var(--red); color:#fff; box-shadow:0 4px 16px rgba(255,69,58,.2); }
-  .btn.amber { background:var(--amber); color:#1b1100; box-shadow:0 4px 16px rgba(255,159,10,.2); }
-  .btn.ghost { background:var(--glass-soft); color:var(--text); border:.5px solid var(--sep-hi); box-shadow:none; }
-  .btn.ghost:hover:not(:disabled) { background:rgba(255,255,255,.1); }
-  .btn.sm { padding:8px 12px; font-size:12px; border-radius:9px; margin-top:0; }
-  .btn-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:11px; }
-
-  label { display:block; color:var(--muted); font-size:12px; font-weight:600; margin:14px 0 6px; }
-  label:first-of-type { margin-top:0; }
-  .hint { color:var(--muted2); font-size:11.5px; margin-top:5px; line-height:1.5; }
-  .hint code { color:var(--teal); background:rgba(100,210,255,.08); padding:1px 5px;
-    border-radius:4px; font-family:var(--mono); font-size:10.5px; }
-  input[type=text], input[type=password], input[type=number], textarea, select {
-    width:100%; background:var(--glass-soft); border:.5px solid var(--sep-hi); color:var(--text);
-    padding:11px 13px; font-family:inherit; font-size:15px; border-radius:10px; outline:none;
-    transition:all .22s var(--ease); box-shadow:0 1px 2px rgba(0,0,0,.3) inset;
-  }
-  input::placeholder, textarea::placeholder { color:var(--muted2); }
-  input:focus, textarea:focus, select:focus {
-    border-color:rgba(10,132,255,.8); background:rgba(30,30,36,.9);
-    box-shadow:0 0 0 3px rgba(10,132,255,.18);
-  }
-  textarea { resize:vertical; min-height:72px; font-family:var(--mono); font-size:12px; }
-  select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2398989f' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
-    background-repeat:no-repeat; background-position:right 14px center; padding-right:32px; cursor:pointer; }
-  .row { display:flex; gap:10px; }
-  .row > * { flex:1; min-width:0; }
-  .check { display:flex; align-items:center; gap:10px; color:var(--text); font-size:13px; margin-top:11px; cursor:pointer; }
-  .check input { width:auto; accent-color:var(--blue); }
-
-  .checklist { display:flex; flex-direction:column; gap:7px; margin-top:11px; }
-  .checklist label { display:flex; align-items:center; gap:12px; margin:0; padding:11px 14px;
-    background:var(--glass); border:.5px solid var(--sep-hi); border-radius:11px;
-    cursor:pointer; transition:all .22s var(--ease); user-select:none; }
-  .checklist label:hover { background:var(--glass-strong); }
-  .checklist label:active { transform:scale(.99); }
-  .checklist input[type=checkbox] { position:absolute; opacity:0; width:0; height:0; }
-  .switch { width:45px; height:27px; border-radius:999px; background:#39393d;
-    position:relative; flex-shrink:0; transition:background .28s var(--ease); }
-  .switch::after { content:""; position:absolute; top:2px; left:2px; width:23px; height:23px;
-    border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.35);
-    transition:transform .28s var(--ease); }
-  .checklist input:checked + .switch { background:var(--green); }
-  .checklist input:checked + .switch::after { transform:translateX(18px); }
-  .checklist input.danger-sw:checked + .switch { background:var(--red); }
-  .checklist .cl-name { flex:1; font-size:13px; font-weight:500; }
-  .checklist .cl-sub { display:block; color:var(--muted2); font-size:10.5px; margin-top:1px; }
-
-  .loading { display:none; align-items:center; justify-content:center; gap:9px;
-    padding:9px 13px; margin-top:11px; border-radius:10px;
-    background:var(--glass-soft); border:.5px solid var(--sep); color:var(--muted); font-size:12px; }
-  .loading.show { display:flex; animation:in .25s var(--ease); }
-  .spinner { width:15px; height:15px; border-radius:50%;
-    border:2px solid rgba(255,255,255,.14); border-top-color:var(--blue);
-    animation:spin .75s linear infinite; }
-  .result { margin-top:12px; padding:14px 15px; background:#040406;
-    border:.5px solid var(--sep); border-radius:11px; font-family:var(--mono);
-    font-size:12px; line-height:1.65; white-space:pre-wrap; word-break:break-word;
-    max-height:440px; overflow:auto; display:none; animation:up .3s var(--ease); }
-  .result.show { display:block; }
-  pre.out { background:#020203; border:.5px solid var(--sep); border-radius:11px;
-    padding:14px; margin:0; overflow:auto; white-space:pre-wrap; word-break:break-word;
-    font-family:var(--mono); font-size:12px; line-height:1.7; color:#d1d1d6;
-    height:calc(100vh - 142px); min-height:180px; }
-  .out .ok { color:var(--green); } .out .e { color:var(--red); }
-  .out .w { color:var(--amber); } .out .i { color:var(--blue); } .out .m { color:var(--purple); }
-
-  .sheet-mask { position:fixed; inset:0; background:rgba(0,0,0,.76);
-    backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
-    z-index:500; display:none; align-items:center; justify-content:center; padding:18px; }
-  .sheet-mask.show { display:flex; animation:in .25s var(--ease); }
-  .sheet { width:100%; max-width:420px; border-radius:22px; padding:26px 22px calc(24px + var(--safe-b));
-    max-height:92vh; overflow-y:auto; animation:up .36s var(--ease); }
-  .sheet .grabber { width:36px; height:5px; border-radius:99px; background:var(--sep-hi); margin:0 auto 16px; }
-  .sheet h1 { margin:0 0 6px; font-size:21px; font-weight:700; text-align:center; letter-spacing:-.03em; }
-  .sheet .sub { color:var(--muted); font-size:12.5px; text-align:center; margin:0 0 18px; line-height:1.6; }
-  #login-box .btn { width:100%; margin-top:14px; }
-  #denied-box h1 { color:var(--red); }
-  #denied-box .big-ico { font-size:34px; text-align:center; font-family:var(--mono); font-weight:700; margin-bottom:6px; }
-  #login-msg { color:var(--red); font-size:12px; min-height:16px; margin-top:9px; text-align:center; }
-  #req-form { display:none; margin-top:16px; padding-top:16px; border-top:.5px solid var(--sep); animation:up .3s var(--ease); }
-  #req-form.show { display:block; }
-  #req-msg { color:var(--green); font-size:12px; text-align:center; margin-top:9px; min-height:15px; }
-  #login-help { margin-top:14px; padding:10px 12px; background:var(--glass-soft);
-    border:.5px solid var(--sep); border-radius:10px; font-size:11px; color:var(--muted); }
-  #login-help b { color:var(--amber); }
-  #login-diag { margin-top:10px; padding:10px 12px; background:#040406;
-    border:.5px solid var(--sep); border-radius:10px; font-family:var(--mono);
-    font-size:10.5px; color:var(--muted); max-height:180px; overflow:auto;
-    white-space:pre-wrap; display:none; }
-  #login-diag.show { display:block; }
-  #login-diag .e { color:var(--red); } #login-diag .ok { color:var(--green); } #login-diag .k { color:var(--blue); }
-  #prompt-box h2 { margin:0 0 7px; font-size:16px; }
-  #prompt-box .why { color:var(--muted); font-size:12.5px; margin:0 0 11px; }
-  #prompt-box .exact { background:#040406; border:.5px solid var(--sep-hi); border-radius:10px;
-    padding:10px 12px; margin-bottom:12px; font-family:var(--mono); font-size:11.5px; color:var(--amber); word-break:break-word; }
-  #prompt-box .buttons { display:flex; gap:8px; margin-top:14px; }
-  #prompt-box .buttons .btn { flex:1; margin-top:0; }
-  #toast-wrap { position:fixed; top:calc(70px + var(--safe-t)); right:14px; z-index:900;
-    display:flex; flex-direction:column; gap:7px; pointer-events:none; }
-  .toast { background:rgba(28,28,32,.86); backdrop-filter:blur(22px);
-    -webkit-backdrop-filter:blur(22px); border:.5px solid var(--sep-hi); border-radius:13px;
-    padding:11px 14px; font-size:12.5px; font-weight:500; box-shadow:0 12px 36px rgba(0,0,0,.6);
-    opacity:0; transform:translateY(-6px) scale(.97); transition:all .28s var(--ease); max-width:min(340px,90vw); }
-  .toast.show { opacity:1; transform:none; }
-  .toast.ok { color:var(--green); } .toast.err { color:var(--red); } .toast.info { color:var(--blue); }
-  .tab-row { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }
-  .tab-btn { padding:7px 12px; border-radius:999px; border:.5px solid var(--sep);
-    background:var(--glass-soft); color:var(--muted); font-size:12px; font-weight:600;
-    font-family:inherit; cursor:pointer; transition:all .2s var(--ease); }
-  .tab-btn.sel { background:var(--amber); color:#1b1100; border-color:transparent; }
-
-  #mobile-bar {
-    display:none; align-items:center; justify-content:space-around; gap:2px;
-    padding:6px 6px calc(6px + var(--safe-b)); flex-shrink:0;
-    background:rgba(10,10,12,.84); backdrop-filter:blur(28px) saturate(190%);
-    -webkit-backdrop-filter:blur(28px) saturate(190%);
-    border-top:.5px solid var(--sep-hi); z-index:30;
-  }
-  #mobile-bar button { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
-    background:none; border:none; color:var(--muted); font-family:inherit;
-    font-size:10px; font-weight:600; padding:5px 2px; border-radius:9px; transition:all .2s var(--ease); }
-  #mobile-bar button span.g { font-size:16px; font-family:var(--mono); line-height:1; }
-  #mobile-bar button.sel { color:var(--blue); background:var(--blue-soft); }
-
-  ::-webkit-scrollbar { width:7px; height:7px; }
-  ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.14); border-radius:99px; border:2px solid transparent; background-clip:padding-box; }
-  .admin-only { display:none; }
-
-  @media (max-width:1100px) {
-    main { grid-template-columns:200px 1fr; grid-template-rows:1fr 1fr; }
-    section.panel.out-panel { grid-column:1 / -1; grid-row:2; }
-    .pill.target { display:none; }
-  }
-  @media (max-width:760px) {
-    header { padding:calc(6px + var(--safe-t)) 10px 6px; min-height:50px; gap:6px; }
-    header .title { font-size:15px; }
-    header .title small { display:none; }
-    header img { height:22px; max-width:44px; }
-    .pill.target { display:none; }
-    .btn-top { padding:6px 8px; font-size:11px; }
-    #status-pill { padding:5px 9px; font-size:11px; }
-    main { display:flex; flex-direction:column; overflow:hidden; }
-    nav { display:none; }
-    section.panel { flex:1; padding:16px 14px 24px; width:100%; overscroll-behavior:contain; }
-    section.panel.out-panel { display:none; flex:1; padding:14px; }
-    section.panel.out-panel.mobile-show { display:block; }
-    section.panel.mobile-hide { display:none; }
-    #mobile-bar { display:flex; overflow-x:auto; scrollbar-width:none; }
-    #mobile-bar::-webkit-scrollbar { display:none; }
-    .row { flex-direction:column; gap:0; }
-    .card, .hero { padding:14px 14px; }
-    .card h3 { font-size:13.5px; }
-    .btn-row { gap:7px; }
-    .btn-row .btn { flex:1 1 auto; }
-    #toast-wrap { top:calc(58px + var(--safe-t)); right:10px; left:10px; }
-    .toast { max-width:none; }
-    .sheet { padding:20px 16px calc(18px + var(--safe-b)); margin:0 4px; }
-    pre.out { height:calc(100dvh - 215px); font-size:11.5px; }
-    .result { max-height:none; font-size:11.5px; }
-    .group .row-cell { padding:11px 12px; }
-    .group .cell-ico { width:26px; height:26px; font-size:9px; }
-  }
-  #mobile-drawer {
-    display:none; position:fixed; inset:0; z-index:450;
-    background:rgba(0,0,0,.72); backdrop-filter:blur(18px);
-    -webkit-backdrop-filter:blur(18px);
-  }
-  #mobile-drawer.show { display:block; animation:in .25s var(--ease); }
-  #mobile-drawer .sheet {
-    position:absolute; left:0; right:0; bottom:0; max-height:78dvh;
-    border-radius:22px 22px 0 0; padding:14px 14px calc(18px + var(--safe-b));
-    overflow-y:auto; max-width:none; margin:0;
-  }
-  #mobile-drawer .grabber { margin-bottom:12px; }
-  #mobile-drawer button {
-    display:flex; align-items:center; gap:10px; width:100%; text-align:left;
-    background:var(--glass-soft); border:.5px solid var(--sep); color:var(--text);
-    padding:11px 12px; margin:5px 0; border-radius:10px; font-family:inherit; font-size:13.5px;
-  }
-  #mobile-drawer button.sel { color:var(--blue); background:var(--blue-soft); }
-  #mobile-drawer button.locked { opacity:.28; pointer-events:none; }
-  #mobile-drawer .g { padding:14px 6px 4px; font-size:10px; font-weight:700;
-    color:var(--muted2); text-transform:uppercase; letter-spacing:1px; }
-  #mobile-drawer .ico { width:26px; font-family:var(--mono); font-size:10px; color:var(--muted); }
-  @media (prefers-reduced-motion:reduce) {
-    *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
-  }
-</style>
-</head>
-<body>
-
-<header>
-  <img class="logo" src="/jarx.png" alt="JARX" width="28" height="28">
-  <div class="title">JARX <small>Control Total</small></div>
-  <span class="pill target">nuevoshorizontes.runacode.com/public</span>
-  <div class="spacer"></div>
-  <button class="btn-top" id="btn-lang">ES / EN</button>
-  <div class="pill" id="status-pill"><span class="dot"></span><span id="st-txt">Sin sesión</span></div>
-  <button class="btn-top" id="btn-logout" disabled>Salir</button>
-  <button class="btn-top" id="btn-output" style="display:none">Salida</button>
-</header>
-
-<div id="toast-wrap"></div>
-
-<div class="sheet-mask" id="login-mask">
-  <div class="sheet glass" id="login-box">
-    <div class="grabber"></div>
-    <h1 data-es="Bienvenido" data-en="Welcome">Bienvenido</h1>
-    <p class="sub" data-es="Acceso restringido. Usa tu cuenta del sitio o las credenciales de administrador."
-       data-en="Restricted access. Use your site account or console administrator credentials.">Acceso restringido. Usa tu cuenta del sitio o las credenciales de administrador.</p>
-    <label for="lg-user" data-es="Usuario o cédula" data-en="Username / ID">Usuario o cédula</label>
-    <input type="text" id="lg-user" autocomplete="username" placeholder="Ej: 541">
-    <label for="lg-pass" data-es="Contraseña" data-en="Password">Contraseña</label>
-    <input type="password" id="lg-pass" autocomplete="current-password">
-    <button class="btn" id="lg-btn" data-es="Entrar" data-en="Sign in">Entrar</button>
-    <button class="btn ghost sm" id="lg-diag-btn" style="width:100%;margin-top:8px"
-            data-es="Comprobar conexión" data-en="Test connection">Comprobar conexión</button>
-    <div id="login-msg"></div>
-    <div id="login-diag"></div>
-    <div id="login-help">
-      <b data-es="Administrador:" data-en="Admin:">Administrador:</b>
-      <span data-es="controla accesos, raids de imágenes y bloqueos desde el panel."
-            data-en="controls access, image raids and locks from the panel.">controla accesos, raids de imágenes y bloqueos desde el panel.</span>
-    </div>
-  </div>
-</div>
-
-<div class="sheet-mask" id="denied-mask">
-  <div class="sheet glass" id="denied-box">
-    <div class="grabber"></div>
-    <div class="big-ico">[!]</div>
-    <h1>No tienes acceso lo sentimos</h1>
-    <p class="sub" data-es="Por defecto solo el administrador puede entrar. Solicita acceso con tus datos y el admin lo revisará."
-       data-en="By default only the administrator can enter. Request access with your details and the admin will review it.">Por defecto solo el administrador puede entrar. Solicita acceso con tus datos y el admin lo revisará.</p>
-    <button class="btn amber" id="denied-ask">Solicitar acceso</button>
-    <div id="req-form">
-      <label for="rq-user">Usuario / Cédula</label>
-      <input type="text" id="rq-user" placeholder="Tu usuario o cédula">
-      <label for="rq-nombre">Nombre</label>
-      <input type="text" id="rq-nombre" placeholder="Tu nombre">
-      <label for="rq-apellido">Apellido</label>
-      <input type="text" id="rq-apellido" placeholder="Tu apellido">
-      <label for="rq-grado">Grado</label>
-      <input type="text" id="rq-grado" placeholder="Ej: 3° B / Docente / Representante">
-      <button class="btn" id="rq-send">Enviar solicitud</button>
-      <div id="req-msg"></div>
-    </div>
-  </div>
-</div>
-
-<div class="sheet-mask" id="prompt-mask">
-  <div class="sheet glass" id="prompt-box">
-    <div class="grabber"></div>
-    <h2 id="prompt-title">El proceso pide un dato</h2>
-    <p class="why" id="prompt-why"></p>
-    <div class="exact" id="prompt-exact"></div>
-    <label for="prompt-input" id="prompt-label">Valor</label>
-    <input type="text" id="prompt-input" autocomplete="off">
-    <div class="buttons">
-      <button class="btn" id="prompt-send" data-es="Enviar" data-en="Send">Enviar</button>
-      <button class="btn red" id="prompt-kill" data-es="Detener" data-en="Stop">Detener</button>
-    </div>
-  </div>
-</div>
-
-<main>
-  <nav id="nav">
-    <div class="g" data-es="Empezar" data-en="Start">Empezar</div>
-    <button data-mod="home" class="sel"><span class="ico">01</span><span data-es="Inicio" data-en="Home">Inicio</span></button>
-    <button data-mod="status" class="locked"><span class="ico">02</span><span data-es="Mi sesión" data-en="My session">Mi sesión</span></button>
-    <button data-mod="students" class="locked"><span class="ico">03</span><span data-es="Mis estudiantes" data-en="My students">Mis estudiantes</span></button>
-    <button data-mod="target_session" class="locked"><span class="ico">TS</span><span data-es="Sesión objetivo" data-en="Target session">Sesión objetivo</span></button>
-    <div class="g" data-es="Acciones" data-en="Actions">Acciones</div>
-    <button data-mod="idor" class="locked"><span class="ico">04</span><span data-es="Ver usuario" data-en="Look up user">Ver usuario</span></button>
-    <button data-mod="mobile" class="locked"><span class="ico">05</span><span data-es="Token móvil" data-en="Mobile token">Token móvil</span></button>
-    <button data-mod="upload" class="locked"><span class="ico">06</span><span data-es="Subir avatar" data-en="Upload avatar">Subir avatar</span></button>
-    <button data-mod="oracle" class="locked"><span class="ico">07</span><span data-es="Oráculo cédula" data-en="ID oracle">Oráculo cédula</span></button>
-    <div class="g" data-es="Herramientas" data-en="Tools">Herramientas</div>
-    <button data-mod="bulk" class="locked"><span class="ico">08</span><span data-es="Enumerar usuarios" data-en="Enumerate">Enumerar usuarios</span></button>
-    <button data-mod="mobile_bola" class="locked"><span class="ico">09</span><span data-es="Comparar estudiantes" data-en="Compare students">Comparar estudiantes</span></button>
-    <button data-mod="comms" class="locked"><span class="ico">10</span><span data-es="Bandeja mensajes" data-en="Inbox">Bandeja mensajes</span></button>
-    <button data-mod="dece" class="locked"><span class="ico">11</span><span data-es="Seguimiento DECE" data-en="DECE tracking">Seguimiento DECE</span></button>
-    <button data-mod="dece_dir" class="locked"><span class="ico">12</span><span data-es="Directorio" data-en="Directory">Directorio</span></button>
-    <button data-mod="xss" class="locked"><span class="ico">13</span><span data-es="Texto reflejado" data-en="Reflected text">Texto reflejado</span></button>
-    <button data-mod="route_xss" class="locked"><span class="ico">14</span><span data-es="Inyección de ruta" data-en="Route injection">Inyección de ruta</span></button>
-    <button data-mod="debug" class="locked"><span class="ico">15</span><span data-es="Errores servidor" data-en="Server errors">Errores servidor</span></button>
-    <button data-mod="headers" class="locked"><span class="ico">16</span><span data-es="Cabeceras" data-en="Headers">Cabeceras</span></button>
-    <button data-mod="fingerprint" class="locked"><span class="ico">17</span><span data-es="Fingerprint" data-en="Fingerprint">Fingerprint</span></button>
-    <button data-mod="fp_special" class="locked"><span class="ico">S1</span><span data-es="Fingerprint Special" data-en="Fingerprint Special">Fingerprint Special</span></button>
-    <button data-mod="borrar" class="locked"><span class="ico">18</span><span data-es="Borrar avatares" data-en="Delete avatars">Borrar avatares</span></button>
-    <button data-mod="name" class="locked"><span class="ico">19</span><span data-es="Cambiar nombres" data-en="Change names">Cambiar nombres</span></button>
-    <button data-mod="cambiadatos" class="locked"><span class="ico">20</span><span data-es="Formulario datos" data-en="Data form">Formulario datos</span></button>
-    <button data-mod="voting" class="locked"><span class="ico">21</span><span data-es="Votación" data-en="Voting">Votación</span></button>
-    <button data-mod="whoops" class="locked"><span class="ico">22</span><span data-es="Error móvil" data-en="Mobile error">Error móvil</span></button>
-    <button data-mod="raid" class="locked"><span class="ico">23</span><span data-es="Cadenas" data-en="Chains">Cadenas</span></button>
-    <button data-mod="web" class="locked"><span class="ico">24</span><span data-es="Petición libre" data-en="Custom request">Petición libre</span></button>
-    <div class="g" data-es="Vulns nuevas" data-en="New vulns">Vulns nuevas</div>
-    <button data-mod="mass_assign" class="locked"><span class="ico">25</span><span data-es="Mass assignment" data-en="Mass assignment">Mass assignment</span></button>
-    <button data-mod="ssrf" class="locked"><span class="ico">26</span><span data-es="SSRF" data-en="SSRF">SSRF</span></button>
-    <button data-mod="cors" class="locked"><span class="ico">27</span><span data-es="CORS" data-en="CORS">CORS</span></button>
-    <button data-mod="redirect" class="locked"><span class="ico">28</span><span data-es="Open redirect" data-en="Open redirect">Open redirect</span></button>
-    <button data-mod="racer" class="locked"><span class="ico">29</span><span data-es="Race condition" data-en="Race condition">Race condition</span></button>
-    <div class="g" data-es="Nuevos hallazgos 29-12" data-en="New findings 29-12">Nuevos hallazgos 29-12</div>
-    <button data-mod="anon_cedula" class="locked"><span class="ico">N1</span><span data-es="Lookup cédula anónimo" data-en="Anon ID lookup">Lookup cédula anónimo</span></button>
-    <button data-mod="msg_detail" class="locked"><span class="ico">N2</span><span data-es="Leer mensaje BOLA" data-en="Message detail BOLA">Leer mensaje BOLA</span></button>
-    <button data-mod="tasks_bola" class="locked"><span class="ico">N3</span><span data-es="Tareas BOLA" data-en="Tasks BOLA">Tareas BOLA</span></button>
-    <button data-mod="grades_bola" class="locked"><span class="ico">N4</span><span data-es="Notas BOLA" data-en="Grades BOLA">Notas BOLA</span></button>
-    <button data-mod="medical" class="locked"><span class="ico">N5</span><span data-es="Ficha médica IDOR" data-en="Medical IDOR">Ficha médica IDOR</span></button>
-    <button data-mod="teacher_sup" class="locked"><span class="ico">N6</span><span data-es="Supervisión docente" data-en="Teacher supervision">Supervisión docente</span></button>
-    <div class="g" data-es="Almacén" data-en="Store">Almacén</div>
-    <button data-mod="users" class="locked"><span class="ico">ST</span><span data-es="Usuarios guardados" data-en="Stored users">Usuarios guardados</span></button>
-    <div class="g admin-only" data-es="Administrador" data-en="Administrator">Administrador</div>
-    <button data-mod="admin_requests" class="admin-only locked"><span class="ico">A1</span><span data-es="Solicitudes" data-en="Requests">Solicitudes</span></button>
-    <button data-mod="admin_allowed" class="admin-only locked"><span class="ico">A2</span><span data-es="Permitidos" data-en="Allowed">Permitidos</span></button>
-    <button data-mod="admin_raids" class="admin-only locked"><span class="ico">A3</span><span data-es="Rangos / raids" data-en="Ranges / raids">Rangos / raids</span></button>
-    <button data-mod="lockdown" class="admin-only locked"><span class="ico">A4</span><span data-es="Bloqueos" data-en="Locks">Bloqueos</span></button>
-    <button data-mod="admin_settings" class="admin-only locked"><span class="ico">A5</span><span data-es="Ajustes" data-en="Settings">Ajustes</span></button>
-    <button data-mod="admin_audit" class="admin-only locked"><span class="ico">A6</span><span data-es="Registro" data-en="Audit log">Registro</span></button>
-    <button data-mod="admin_sessions" class="admin-only locked"><span class="ico">A7</span><span data-es="Sesiones" data-en="Sessions">Sesiones</span></button>
-    <button data-mod="admin_killall" class="admin-only locked"><span class="ico">A8</span><span data-es="Emergencia" data-en="Emergency">Emergencia</span></button>
-  </nav>
-
-  <section class="panel" id="panel-left">
-    <div class="head"><h2 id="mod-title">Inicio</h2></div>
-    <div id="mod-body"></div>
-  </section>
-
-  <section class="panel out-panel" id="panel-output">
-    <div class="head">
-      <h2 data-es="Resultado" data-en="Output">Resultado</h2>
-      <span class="sub" id="out-meta"></span>
-      <div class="actions">
-        <button class="btn ghost sm" id="btn-copy">Copiar</button>
-        <button class="btn ghost sm" id="btn-clear">Limpiar</button>
-      </div>
-    </div>
-    <pre class="out" id="out">Listo…</pre>
-  </section>
-</main>
-
-<div id="mobile-bar">
-  <button data-tab="home" class="sel"><span class="g">01</span><span>Inicio</span></button>
-  <button data-tab="idor"><span class="g">04</span><span>Usuario</span></button>
-  <button data-tab="upload"><span class="g">06</span><span>Subir</span></button>
-  <button data-tab="borrar"><span class="g">18</span><span>Borrar</span></button>
-  <button data-tab="users"><span class="g">ST</span><span>Users</span></button>
-  <button data-tab="more"><span class="g">==</span><span>Menú</span></button>
-</div>
-
-<div id="mobile-drawer">
-  <div class="sheet glass">
-    <div class="grabber"></div>
-    <div id="mobile-drawer-list"></div>
-  </div>
-</div>
-
 <script>
 window.LANG = localStorage.getItem("jarx_lang") || "es";
 window.IS_ADMIN = false;
@@ -541,6 +13,38 @@ const BASE = "nuevoshorizontes.runacode.com/public";
 const T = (es, en) => (window.LANG === "es" ? es : en);
 const $ = s => document.querySelector(s);
 const out = $("#out"), panel = $("#mod-body"), title = $("#mod-title");
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+function calcAge(dob) {
+  if (!dob) return null;
+  const s = String(dob).trim();
+  let d, m, y, mt = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (mt) { y = +mt[1]; m = +mt[2]; d = +mt[3]; }
+  else {
+    mt = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (!mt) return null;
+    d = +mt[1]; m = +mt[2]; y = +mt[3];
+  }
+  if (!y || !m || !d || y < 1900 || y > 2100) return null;
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  const diffM = now.getMonth() + 1 - m;
+  if (diffM < 0 || (diffM === 0 && now.getDate() < d)) age--;
+  return age >= 0 && age < 130 ? age : null;
+}
+function findField(obj, patterns) {
+  if (!obj) return null;
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    if (v === null || v === undefined || v === "" || v === "0000-00-00" || v === "0") continue;
+    if (patterns.some(rx => rx.test(k))) return { key: k, value: v };
+  }
+  return null;
+}
 
 function applyI18n() {
   document.querySelectorAll("[data-es]").forEach(el => {
@@ -661,6 +165,31 @@ function raidBlocked(flag) {
 function showResult(text) { const r = $("#result-box"); if (!r) return; r.textContent = text; r.classList.add("show"); }
 function resultBox() { return `<div class="result" id="result-box"></div>`; }
 function showError(r) { toast(T("Error: ","Error: ") + (r.error || r.status || "desconocido"), "err"); }
+
+/* ── UsersStore ── */
+const UsersStore = {
+  _k: "jarx_users_v1",
+  _c: null,
+  _load() {
+    if (!this._c) {
+      try { this._c = JSON.parse(localStorage.getItem(this._k)) || {}; }
+      catch { this._c = {}; }
+    }
+    return this._c;
+  },
+  count() { return Object.keys(this._load()).length; },
+  all() { return Object.values(this._load()); },
+  get(id) { return this._load()[id]; },
+  put(user, src) {
+    const db = this._load();
+    const id = user.id || Date.now();
+    db[id] = { id, user, src, ts: Date.now() };
+    return db[id];
+  },
+  remove(id) { const db = this._load(); delete db[id]; this.save(); },
+  save() { localStorage.setItem(this._k, JSON.stringify(this._load())); },
+  clear() { this._c = {}; localStorage.setItem(this._k, "{}"); }
+};
 
 /* ── login ── */
 $("#lg-btn").onclick = () => run(async () => {
@@ -810,6 +339,10 @@ function renderHome() {
          <span class="cell-title">${T("Ver datos de un usuario","Look up a user")}</span>
          <span class="cell-sub">GET /public/buscarusuario/{id} · 58 campos</span></span>
          <button class="btn sm" id="hm-user">Abrir</button></div>
+       <div class="row-cell"><span class="cell-ico">PR</span><span class="cell-body">
+         <span class="cell-title">${T("Perfil completo","Full profile")}</span>
+         <span class="cell-sub">${T("Edad, CI, representante, ocupación, token","Age, ID, rep, occupation, token")}</span></span>
+         <button class="btn sm" id="hm-profile">Abrir</button></div>
        <div class="row-cell"><span class="cell-ico">UP</span><span class="cell-body">
          <span class="cell-title">${T("Subir y borrar avatares","Upload / delete avatars")}</span>
          <span class="cell-sub">/public/subir-imagen/{id} · /public/borrar-imagen/{id}</span></span>
@@ -859,6 +392,7 @@ function renderHome() {
   $("#hm-admin").onclick = () => act("admin");
   $("#hm-check").onclick = () => act("check");
   $("#hm-user").onclick = () => goModule("idor");
+  $("#hm-profile").onclick = () => goModule("profile");
   $("#hm-del").onclick = () => goModule("borrar");
   $("#hm-enum").onclick = () => goModule("bulk");
   $("#hm-name").onclick = () => goModule("name");
@@ -906,7 +440,8 @@ function renderIdor() {
     field(T("ID de usuario","User ID"), `<input type="number" id="idor-id" value="1" min="1">`,
       T("#1 = administrador de plataforma.","#1 = platform administrator.")) +
     `<button class="btn" id="idor-go">${T("Buscar usuario","Look up user")}</button>
-     <button class="btn green sm" id="idor-store">${T("Guardar en almacén","Save to store")}</button>` + resultBox();
+     <button class="btn green sm" id="idor-store">${T("Guardar en almacén","Save to store")}</button>
+     <button class="btn ghost sm" id="idor-profile">${T("Ver perfil completo","Open full profile")}</button>` + resultBox();
   $("#idor-go").onclick = () => run(async () => {
     const r = await api("/api/idor/user", {id:$("#idor-id").value.trim()});
     if (!r.ok) return showError(r);
@@ -929,7 +464,158 @@ function renderIdor() {
     UsersStore.save();
     toast(T("Guardado #","Saved #") + rec.id, "ok");
   }, T("Guardando…","Saving…"));
+  $("#idor-profile").onclick = () => {
+    const id = $("#idor-id").value.trim() || "1";
+    goModule("profile");
+    setTimeout(() => {
+      const f = $("#pf-id");
+      if (f) { f.value = id; const g = $("#pf-go"); if (g) g.click(); }
+    }, 80);
+  };
 }
+
+/* ── PROFILE (FULL) ── */
+function renderProfile() {
+  panel.innerHTML =
+    sectionHint(
+      T("Todos los campos del usuario: edad calculada, CI, representante, ocupación y token móvil completo.",
+        "Every user field: computed age, ID, representative, occupation and full mobile token.")
+    ) +
+    `<div class="row">
+       <div>${field(T("ID de usuario", "User ID"),
+         `<input type="number" id="pf-id" value="1" min="1">`)}</div>
+       <div style="display:flex;align-items:flex-end">
+         <button class="btn" id="pf-go" style="width:100%">${T("Cargar perfil", "Load profile")}</button>
+       </div>
+     </div>
+     <div id="pf-body"></div>`;
+
+  const go = () => run(async () => {
+    const id = $("#pf-id").value.trim();
+    if (!id) return toast(T("Escribe un ID", "Enter an ID"), "err");
+    const r = await api("/api/idor/user", { id });
+    if (!r.ok) return showError(r);
+    const p = r.parsed || {};
+    if (!p || !p.id) {
+      $("#pf-body").innerHTML =
+        `<div class="result show">HTTP ${r.status}\n${escapeHtml(r.text || r.error || "")}</div>`;
+      return;
+    }
+    renderProfileCard(p);
+    toast(T("Perfil cargado", "Profile loaded"), "ok");
+  }, T("Leyendo perfil…", "Loading profile…"));
+
+  $("#pf-go").onclick = go;
+  $("#pf-id").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+function renderProfileCard(p) {
+  const name = p.nombresusu || p.nombres || p.name || "";
+  const last = p.apellidosusu || p.apellidos || p.lastname || "";
+  const ci = p.cedulausu || p.cedula || p.ci || "";
+  const email = p.emailusu || p.email || p.correo || "";
+  const phone = p.telefonousu || p.telefono || p.phone || "";
+  const login = p.login || "";
+  const tipo = p.id_tipo_usuario ?? "";
+  const perfil = p.idperfil ?? "";
+  const token = p.token || "";
+
+  const bd = findField(p, [/fecha.?nac/i, /birth/i, /fechanacimiento/i, /fec.?nac/i]);
+  const dob = bd ? bd.value : null;
+  const age = dob ? calcAge(dob) : null;
+
+  const occ = findField(p, [/ocupaci/i, /profes/i, /trabajo/i, /occupation/i, /job/i]);
+  const addr = findField(p, [/direcci/i, /domicili/i, /address/i]);
+  const repFields = Object.entries(p).filter(([k, v]) =>
+    /rep(res)?ent|tutor|acudiente|padre|madre|apoderad/i.test(k) &&
+    v !== null && v !== undefined && v !== "" && v !== "0000-00-00"
+  );
+
+  const rows = [];
+  const add = (label, val) => {
+    if (val === null || val === undefined || val === "") return;
+    rows.push(
+      `<div class="row-cell">
+         <span class="cell-ico">${label.slice(0, 2).toUpperCase()}</span>
+         <span class="cell-body">
+           <span class="cell-title" style="font-family:var(--mono);font-size:12px;word-break:break-all">${escapeHtml(String(val))}</span>
+           <span class="cell-sub">${escapeHtml(label)}</span>
+         </span>
+       </div>`
+    );
+  };
+
+  add("ID", p.id);
+  add("Login", login);
+  add("Nombres", name);
+  add("Apellidos", last);
+  add("Nombre completo", (name + " " + last).trim());
+  add("Cédula / CI", ci);
+  add("Fecha de nacimiento", dob);
+  add("Edad", age !== null ? age + " años" : null);
+  add("Correo", email);
+  add("Teléfono", phone);
+  add("Tipo de usuario", tipo);
+  add("Perfil", perfil);
+  if (occ) add("Ocupación / Profesión", occ.value);
+  if (addr) add("Dirección", addr.value);
+  if (repFields.length) {
+    repFields.forEach(([k, v]) => add("Representante · " + k, v));
+  }
+
+  const tokenBlock = token
+    ? `<div class="card" style="border-color:rgba(255,69,58,.45);background:linear-gradient(135deg,rgba(255,69,58,.10),transparent)">
+         <h3>TOKEN MÓVIL <span class="tag bad">ACTIVO</span></h3>
+         <div style="font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--amber);
+                     padding:10px;background:#040406;border:.5px solid var(--sep);border-radius:9px;margin-top:6px">
+           ${escapeHtml(token)}
+         </div>
+         <div class="btn-row">
+           <button class="btn ghost sm" id="pf-copy-tok">${T("Copiar token", "Copy token")}</button>
+           <button class="btn green sm" id="pf-use-tok">${T("Probar en API móvil", "Test in mobile API")}</button>
+         </div>
+       </div>`
+    : `<div class="card"><h3>TOKEN MÓVIL</h3><p>${T("Sin token en este registro.", "No token in this record.")}</p></div>`;
+
+  const allFields = Object.keys(p).sort().map(k =>
+    `<div class="row-cell"><span class="cell-body">
+       <span class="cell-title" style="font-family:var(--mono);font-size:11px;color:var(--teal)">${escapeHtml(k)}</span>
+       <span class="cell-sub" style="font-size:11.5px;color:var(--text);word-break:break-all">${escapeHtml(String(p[k] ?? ""))}</span>
+     </span></div>`
+  ).join("");
+
+  const fullName = (name + " " + last).trim() || login || ("Usuario " + p.id);
+
+  $("#pf-body").innerHTML =
+    `<div class="hero" style="margin-top:14px">
+       <h3>${escapeHtml(fullName)}</h3>
+       <p>ID ${escapeHtml(String(p.id))} · CI ${escapeHtml(String(ci))}` +
+         (age !== null ? " · " + age + " años" : "") +
+       `</p>
+     </div>` +
+    `<div class="group" style="margin-top:10px">${rows.join("")}</div>` +
+    tokenBlock +
+    `<div class="head" style="margin-top:20px">
+       <h2 style="font-size:14px">${T("Todos los campos", "All fields")} (${Object.keys(p).length})</h2>
+     </div>
+     <div class="group">${allFields}</div>`;
+
+  if (token) {
+    const cp = $("#pf-copy-tok");
+    if (cp) cp.onclick = async () => {
+      try { await navigator.clipboard.writeText(token); toast(T("Token copiado", "Token copied"), "ok"); }
+      catch { toast("Copy failed", "err"); }
+    };
+    const us = $("#pf-use-tok");
+    if (us) us.onclick = () => {
+      goModule("mobile");
+      setTimeout(() => {
+        const inp = $("#mb-tok");
+        if (inp) { inp.value = token; inp.focus(); inp.select(); }
+      }, 120);
+    };
+  }
+}
+
 function renderBulk() {
   if (raidBlocked("raid_enum")) return;
   panel.innerHTML = sectionHint(T("Enumeración de <code>/public/destinatario/{id}/0/1</code>.",
@@ -1357,10 +1043,10 @@ function renderRaid() {
   }, T("Ejecutando…","Running…"));
 }
 
-/* ── NEW FINDINGS (§3.14-§3.23) ── */
+/* ── NEW FINDINGS ── */
 function renderAnonCedula() {
-  panel.innerHTML = sectionHint(T("Sin sesión: una cédula devuelve el registro completo y el token móvil activo (§3.14, §3.15, §3.16, §3.19).",
-                                  "No session: one cédula returns the full record and live mobile token (§3.14, §3.15, §3.16, §3.19).")) +
+  panel.innerHTML = sectionHint(T("Sin sesión: una cédula devuelve el registro completo y el token móvil activo.",
+                                  "No session: one cédula returns the full record and live mobile token.")) +
     field(T("Cédula","ID number"), `<input type="text" id="ac-c" placeholder="10 dígitos o cédula admin">`) +
     field(T("Lookup","Lookup"), `<select id="ac-mode">
       <option value="user">buscar-representante-web (genérico · admin/token)</option>
@@ -1377,8 +1063,8 @@ function renderAnonCedula() {
   }, T("Consultando…","Looking up…"));
 }
 function renderMsgDetail() {
-  panel.innerHTML = sectionHint(T("BOLA de detalle de mensajes: idcabecera ignora idestudiante en web y móvil (§3.17, §3.18).",
-                                  "Message-detail BOLA: idcabecera ignores idestudiante on web and mobile (§3.17, §3.18).")) +
+  panel.innerHTML = sectionHint(T("BOLA de detalle de mensajes: idcabecera ignora idestudiante en web y móvil.",
+                                  "Message-detail BOLA: idcabecera ignores idestudiante on web and mobile.")) +
     field(T("idcabecera","Message header ID"), `<input type="text" id="md-id" placeholder="ID de otro estudiante">`) +
     `<div class="row"><div>${field(T("idestudiante","Student ID"), `<input type="text" id="md-sid" value="261">`)}</div>
      <div>${field(T("Token móvil (opcional)","Mobile token (optional)"), `<input type="text" id="md-tok">`)}</div></div>` +
@@ -1391,8 +1077,8 @@ function renderMsgDetail() {
   $("#md-web").onclick = web; $("#md-mob").onclick = mob;
 }
 function renderTasksBola() {
-  panel.innerHTML = sectionHint(T("vertarearepresentantemovil tipo=2/3 devuelve tareas de otros estudiantes (§3.20).",
-                                  "vertarearepresentantemovil tipo=2/3 returns other students' tasks (§3.20).")) +
+  panel.innerHTML = sectionHint(T("vertarearepresentantemovil tipo=2/3 devuelve tareas de otros estudiantes.",
+                                  "vertarearepresentantemovil tipo=2/3 returns other students' tasks.")) +
     field(T("Token","Token"), `<input type="text" id="tb-tok">`) +
     `<div class="row"><div>${field(T("Estudiante A","Student A"), `<input type="text" id="tb-a" value="261">`)}</div>
      <div>${field(T("tipo","tipo"), `<select id="tb-tipo"><option value="2">2</option><option value="3">3</option><option value="1">1</option></select>`)}</div></div>` +
@@ -1401,8 +1087,8 @@ function renderTasksBola() {
     student_a:$("#tb-a").value.trim(), tipo:$("#tb-tipo").value}).then(r => showResult(pretty(r, 4000))));
 }
 function renderGradesBola() {
-  panel.innerHTML = sectionHint(T("Tres endpoints móviles de notas ignoran la vinculación del estudiante (§3.21).",
-                                  "Three mobile grade endpoints ignore student linkage (§3.21).")) +
+  panel.innerHTML = sectionHint(T("Tres endpoints móviles de notas ignoran la vinculación del estudiante.",
+                                  "Three mobile grade endpoints ignore student linkage.")) +
     field(T("Token","Token"), `<input type="text" id="gb-tok">`) +
     `<div class="row"><div>${field(T("Estudiante","Student"), `<input type="text" id="gb-s" value="261">`)}</div>
      <div>${field(T("Curso","Course"), `<input type="text" id="gb-c" value="272">`)}</div></div>` +
@@ -1419,8 +1105,8 @@ function renderGradesBola() {
     id:$("#gb-p").value.trim(), endpoint:$("#gb-ep").value}).then(r => showResult(pretty(r, 4000))));
 }
 function renderMedical() {
-  panel.innerHTML = sectionHint(T("Ficha médica y datos de discapacidad de cualquier ID con sesión de representante (§3.22).",
-                                  "Medical/disability record of any ID with a representative session (§3.22).")) +
+  panel.innerHTML = sectionHint(T("Ficha médica y datos de discapacidad de cualquier ID con sesión de representante.",
+                                  "Medical/disability record of any ID with a representative session.")) +
     endpoint("GET " + BASE + "/medico/{id}") +
     field(T("ID de estudiante","Student ID"), `<input type="text" id="me-id" value="245">`) +
     `<button class="btn red" id="me-go">${T("Consultar","Check")}</button>` + resultBox();
@@ -1428,8 +1114,8 @@ function renderMedical() {
     .then(r => showResult(pretty(r, 4000))));
 }
 function renderTeacherSup() {
-  panel.innerHTML = sectionHint(T("Token de docente (rol 2) accede a cursos, estudiantes, tareas y comunicaciones fuera de su ámbito (§3.23).",
-                                  "Teacher token (role 2) reaches out-of-scope courses, students, tasks and communications (§3.23).")) +
+  panel.innerHTML = sectionHint(T("Token de docente (rol 2) accede a cursos, estudiantes, tareas y comunicaciones fuera de su ámbito.",
+                                  "Teacher token (role 2) reaches out-of-scope courses, students, tasks and communications.")) +
     field(T("Token docente","Teacher token"), `<input type="text" id="tsup-tok">`) +
     `<div class="row"><div>${field(T("Endpoint","Endpoint"), `<select id="tsup-ep">
       <option value="supervision-destinatarios">supervision-destinatarios</option>
@@ -1450,566 +1136,243 @@ function renderTeacherSup() {
     showResult(pretty(await api("/api/v2/teacher/supervision", body), 4000));
   });
 }
+function renderUsers() {
+  const list = UsersStore.all();
+  panel.innerHTML = sectionHint(T("Usuarios guardados en el navegador.","Users stored in this browser.")) +
+    (list.length
+      ? `<div class="group">${list.map(u =>
+          `<div class="row-cell">
+             <span class="cell-ico">${u.id}</span>
+             <span class="cell-body">
+               <span class="cell-title">${escapeHtml((u.user.nombresusu||"") + " " + (u.user.apellidosusu||"")) || ("Usuario " + u.id)}</span>
+               <span class="cell-sub">login=${escapeHtml(u.user.login||"")} · src=${escapeHtml(u.src||"")}</span>
+             </span>
+             <button class="btn sm" data-open="${u.id}">${T("Ver","View")}</button>
+             <button class="btn red sm" data-del="${u.id}">${T("Quitar","Remove")}</button>
+           </div>`).join("")}</div>
+         <button class="btn red" id="us-clear" style="margin-top:14px">${T("Vaciar almacén","Clear store")}</button>`
+      : `<p class="hint">${T("Aún no hay usuarios guardados.","No users stored yet.")}</p>`) + resultBox();
+  panel.querySelectorAll("[data-open]").forEach(b => {
+    b.onclick = () => {
+      const rec = UsersStore.get(b.dataset.open);
+      if (!rec) return;
+      goModule("profile");
+      setTimeout(() => {
+        const f = $("#pf-id");
+        if (f) { f.value = rec.id; const g = $("#pf-go"); if (g) g.click(); }
+      }, 80);
+    };
+  });
+  panel.querySelectorAll("[data-del]").forEach(b => {
+    b.onclick = () => { UsersStore.remove(b.dataset.del); renderUsers(); };
+  });
+  const c = $("#us-clear");
+  if (c) c.onclick = () => { UsersStore.clear(); renderUsers(); toast(T("Almacén vaciado","Store cleared"),"ok"); };
+}
 
 /* ── ADMIN ── */
-let ADMIN_TAB = "requests";
 function renderAdminRequests() {
   if (!window.IS_ADMIN) return;
-  panel.innerHTML =
-    sectionHint(T("Solicitudes con nombre, apellido, grado y usuario. Aprobar guarda en Neon.",
-                  "Requests with name, surname, grade and username. Approval persists in Neon.")) +
-    `<div class="tab-row">
-       <button class="tab-btn ${ADMIN_TAB==="requests"?"sel":""}" data-tab="requests">${T("Solicitudes","Requests")}</button>
-       <button class="tab-btn ${ADMIN_TAB==="allowed"?"sel":""}" data-tab="allowed">${T("Permitidos","Allowed")}</button></div>` +
-    `<button class="btn ghost sm" id="ar-refresh">${T("Actualizar","Refresh")}</button>` +
-    `<div id="ar-cards"></div>` + resultBox();
-  const load = () => run(async () => {
+  panel.innerHTML = sectionHint(T("Solicitudes de acceso pendientes con nombre, apellido, grado y usuario.",
+                                  "Pending access requests with name, surname, grade and user.")) +
+    `<button class="btn" id="ar-go">${T("Cargar", "Load")}</button>` + resultBox();
+  $("#ar-go").onclick = () => run(async () => {
     const r = await api("/api/admin/requests", null, "GET");
     if (!r.ok) return showError(r);
-    window.ALLOW_RANGS_RAIDS = !!r.allow_rangs_raids;
-    if (r.raid_flags) window.RAID_FLAGS = r.raid_flags;
-    const pending = (r.requests||[]).filter(x => x.status === "pending");
-    const rows = ADMIN_TAB === "requests" ? (r.requests||[]) : (r.allowed||[]);
-    const cards = $("#ar-cards"); cards.innerHTML = "";
-    if (!rows.length) {
-      cards.innerHTML = `<div class="card"><p>${T("Sin registros.","No records.")}</p></div>`; return;
-    }
-    cards.innerHTML = ADMIN_TAB === "requests"
-      ? `<div class="card"><h3>${T("Pendientes","Pending")} <span class="tag ${pending.length?"warn":"ok"}">${pending.length}</span></h3></div>` +
-        rows.map(x => `<div class="card" style="border-color:${x.status==="pending"?"rgba(255,159,10,.36)":"var(--sep)"}">
-          <h3>#${x.id} · ${x.username}
-            <span class="tag ${x.status==="pending"?"warn":x.status==="approved"?"ok":"bad"}">${x.status.toUpperCase()}</span></h3>
-          <p>${x.nombre} ${x.apellido} · ${x.grado}<br>${x.created_at}</p>
-          ${x.status === "pending" ? `<div class="btn-row">
-             <button class="btn green sm" data-decide="1" data-id="${x.id}">${T("ACEPTAR","APPROVE")}</button>
-             <button class="btn red sm" data-decide="0" data-id="${x.id}">${T("Rechazar","Deny")}</button></div>` : ""}
-        </div>`).join("")
-      : rows.map(u => `<div class="card" style="border-color:rgba(48,209,88,.3)">
-          <h3>${u.username} <span class="tag ok">OK</span></h3>
-          <p>${u.nombre} ${u.apellido} · ${u.grado} · ${T("por","by")} ${u.approved_by}<br>${u.created_at}</p>
-          <button class="btn ghost sm" data-revoke="${u.username}">${T("Revocar acceso","Revoke access")}</button></div>`).join("");
-    cards.querySelectorAll("[data-decide]").forEach(b => b.onclick = () => run(async () => {
-      await api("/api/admin/requests/decide", {id:+b.dataset.id, approve:b.dataset.decide==="1"});
-      toast(T("Guardado en Neon","Saved to Neon"),"ok"); load();
-    }));
-    cards.querySelectorAll("[data-revoke]").forEach(b => b.onclick = () => run(async () => {
-      await api("/api/admin/allowed", {username:b.dataset.revoke}, "DELETE");
-      toast(T("Acceso revocado","Access revoked"),"info"); load();
-    }));
+    const list = r.requests || [];
+    const box = $("#result-box");
+    box.classList.add("show");
+    if (!list.length) { box.textContent = T("Sin solicitudes.", "No requests."); return; }
+    box.innerHTML = list.map(x =>
+      `<div style="padding:11px 0;border-bottom:.5px solid var(--sep)">
+         <b>${escapeHtml(x.user || "")}</b> — ${escapeHtml(x.nombre || "")} ${escapeHtml(x.apellido || "")}
+         <span style="color:var(--muted)"> · ${escapeHtml(x.grado || "")}</span>
+         <div style="margin-top:6px">
+           <button class="btn green sm" data-act="approve" data-user="${escapeHtml(x.user || "")}">${T("Aprobar","Approve")}</button>
+           <button class="btn red sm" data-act="deny" data-user="${escapeHtml(x.user || "")}">${T("Rechazar","Deny")}</button>
+         </div>
+       </div>`
+    ).join("");
+    box.querySelectorAll("button[data-act]").forEach(b => {
+      b.onclick = () => run(async () => {
+        const r2 = await api("/api/admin/requests/" + b.dataset.act, {user:b.dataset.user});
+        if (r2.ok) { toast("OK", "ok"); const p = b.parentElement; if (p) p.textContent = T("Procesado","Processed"); }
+        else toast(r2.error || "Error", "err");
+      });
+    });
   });
-  panel.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { ADMIN_TAB = b.dataset.tab; renderAdminRequests(); });
-  $("#ar-refresh").onclick = load; load();
 }
-function renderAdminAllowed() { ADMIN_TAB = "allowed"; renderAdminRequests(); }
+function renderAdminAllowed() {
+  if (!window.IS_ADMIN) return;
+  panel.innerHTML = sectionHint(T("Usuarios con acceso permitido.", "Users with granted access.")) +
+    `<button class="btn" id="aa-go">${T("Cargar", "Load")}</button>` + resultBox();
+  $("#aa-go").onclick = () => run(async () => {
+    const r = await api("/api/admin/allowed", null, "GET");
+    if (!r.ok) return showError(r);
+    const list = r.allowed || [];
+    const box = $("#result-box"); box.classList.add("show");
+    if (!list.length) { box.textContent = T("Sin usuarios.", "No users."); return; }
+    box.innerHTML = list.map(x =>
+      `<div style="padding:11px 0;border-bottom:.5px solid var(--sep)">
+         <b>${escapeHtml(typeof x === "string" ? x : (x.user || x.login || ""))}</b>
+         <button class="btn red sm" style="float:right" data-revoke="${escapeHtml(typeof x === "string" ? x : (x.user || x.login || ""))}">${T("Revocar","Revoke")}</button>
+       </div>`
+    ).join("");
+    box.querySelectorAll("[data-revoke]").forEach(b => {
+      b.onclick = () => run(async () => {
+        const r2 = await api("/api/admin/allowed/remove", {user:b.dataset.revoke});
+        if (r2.ok) { b.closest("div").remove(); toast("OK", "ok"); }
+        else toast(r2.error || "Error", "err");
+      });
+    });
+  });
+}
 function renderAdminRaids() {
   if (!window.IS_ADMIN) return;
-  const on = !!window.ALLOW_RANGS_RAIDS, flags = window.RAID_FLAGS || {};
-  const defs = {
-    raid_enum:   [T("Enumeración masiva","Bulk enumeration"), "/api/idor/enum/start"],
-    raid_delete: [T("Borrado de avatares por lista/rango","Bulk avatar delete"), "/api/upload/delete"],
-    raid_upload: [T("Subida de avatares por lista/rango","Bulk avatar upload"), "/api/upload/mass"],
-    raid_debug:  [T("Barrido múltiple de debug","Multi-path debug sweep"), "/api/probe/debug"],
-  };
-  panel.innerHTML =
-    `<div class="hero" style="border-color:${on?"rgba(48,209,88,.35)":"rgba(255,69,58,.4)"}">
-       <h3>${T("Rangos / raids de imágenes","Image ranges / raids")}
-         <span class="tag ${on?"ok":"bad"}">${on?T("ACTIVADO","ENABLED"):T("BLOQUEADO","BLOCKED")}</span></h3>
-       <p>${T("Solo aplican a imágenes (subida/borrado de avatares, enumeración, debug). Los nombres no son raid.",
-               "Apply only to images (avatar upload/delete, enumeration, debug). Names are not part of raids.")}</p>
-       <div class="btn-row">
-         <button class="btn red sm" id="rad-off">${T("BLOQUEAR RAIDS","BLOCK RAIDS")}</button>
-         <button class="btn green sm" id="rad-on">${T("ACTIVAR RAIDS","ENABLE RAIDS")}</button></div></div>` +
+  panel.innerHTML = sectionHint(T("Activa o desactiva cada raid y rangos globalmente.",
+                                  "Toggle each raid and global range support.")) +
     `<div class="checklist">
-       <label><input type="checkbox" id="rad-master" ${on?"checked":""}><span class="switch"></span>
-         <span class="cl-name">${T("Maestro de rangos / raids","Master ranges / raids")}</span>
-         <span class="tag ${on?"ok":"bad"}">${on?"ON":"OFF"}</span></label>
-       ${Object.entries(defs).map(([k,[label,ep]]) => { const f = flags[k] !== false;
-         return `<label><input type="checkbox" data-raid-flag="${k}" ${f?"checked":""}><span class="switch"></span>
-           <span class="cl-name">${label}<span class="cl-sub"><code>${ep}</code></span></span>
-           <span class="tag ${f?"ok":"bad"}">${f?"ON":"OFF"}</span></label>`; }).join("")}</div>` +
-    `<button class="btn amber" id="rad-save">${T("GUARDAR PERMISOS","SAVE PERMISSIONS")}</button>` + resultBox();
-  const toggle = cb => { const t = cb.parentElement.querySelector(".tag");
-    t.textContent = cb.checked?"ON":"OFF"; t.className = "tag " + (cb.checked?"ok":"bad"); };
-  $("#rad-master").onchange = e => toggle(e.target);
-  document.querySelectorAll("[data-raid-flag]").forEach(cb => cb.onchange = () => toggle(cb));
-  const refresh = () => run(() => api("/api/admin/raids", null, "GET").then(r => {
-    if (r.ok) { window.ALLOW_RANGS_RAIDS = r.allow_rangs_raids; window.RAID_FLAGS = r.flags || {}; renderAdminRaids(); }
-  }));
-  $("#rad-off").onclick = () => run(() => api("/api/admin/raids", {allow_rangs_raids:false}).then(refresh));
-  $("#rad-on").onclick = () => run(() => api("/api/admin/raids", {allow_rangs_raids:true}).then(refresh));
-  $("#rad-save").onclick = () => run(async () => {
-    const body = {allow_rangs_raids:$("#rad-master").checked};
-    document.querySelectorAll("[data-raid-flag]").forEach(cb => { body[cb.dataset.raidFlag] = cb.checked; });
+       <label><input type="checkbox" id="rd-allow" ${window.ALLOW_RANGS_RAIDS ? "checked" : ""}>
+         <span class="switch"></span>
+         <span class="cl-name">${T("Permitir rangos y raids","Allow ranges and raids")}</span></label>
+       <label><input type="checkbox" id="rd-upload" ${window.RAID_FLAGS.raid_upload !== false ? "checked" : ""}>
+         <span class="switch"></span>
+         <span class="cl-name">Raid de subida (raid_upload)</span></label>
+       <label><input type="checkbox" id="rd-delete" ${window.RAID_FLAGS.raid_delete !== false ? "checked" : ""}>
+         <span class="switch danger-sw"></span>
+         <span class="cl-name">Raid de borrado (raid_delete)</span></label>
+       <label><input type="checkbox" id="rd-enum" ${window.RAID_FLAGS.raid_enum !== false ? "checked" : ""}>
+         <span class="switch"></span>
+         <span class="cl-name">Raid de enumeración (raid_enum)</span></label>
+     </div>
+     <button class="btn amber" id="rd-save">${T("Guardar","Save")}</button>` + resultBox();
+  $("#rd-save").onclick = () => run(async () => {
+    const body = {
+      allow_rangs_raids: $("#rd-allow").checked,
+      raid_flags: {
+        raid_upload: $("#rd-upload").checked,
+        raid_delete: $("#rd-delete").checked,
+        raid_enum: $("#rd-enum").checked
+      }
+    };
     const r = await api("/api/admin/raids", body);
-    if (r.ok) { window.ALLOW_RANGS_RAIDS = r.allow_rangs_raids; window.RAID_FLAGS = r.flags || {};
-      toast(T("Guardado en Neon","Saved to Neon"),"ok"); renderAdminRaids(); }
+    if (r.ok) { await refreshLockdown(); toast(T("Guardado","Saved"),"ok"); showResult("OK"); }
+    else showError(r);
   });
 }
 function renderLockdown() {
   if (!window.IS_ADMIN) return;
-  const labels = {
-    students:"Mis estudiantes", target_session:"Sesión objetivo", idor:"Ver usuario", mobile:"Token móvil", upload:"Subir avatar",
-    oracle:"Cédula", bulk:"Enumerar", mobile_bola:"Comparar estudiantes", comms:"Bandeja",
-    dece:"DECE", dece_dir:"Directorio", xss:"Texto reflejado", route_xss:"Enlace con código",
-    debug:"Debug", headers:"Cabeceras", fingerprint:"Fingerprint", fp_special:"Fingerprint Special", borrar:"Borrar avatares",
-    name:"Cambiar nombres", cambiadatos:"Formulario datos", voting:"Votación", whoops:"Error móvil",
-    raid:"Cadenas", web:"Petición libre", mass_assign:"Mass assignment", ssrf:"SSRF",
-    cors:"CORS", redirect:"Open redirect", racer:"Race condition",
-    anon_cedula:"Lookup cédula anónimo", msg_detail:"Leer mensaje BOLA",
-    tasks_bola:"Tareas BOLA", grades_bola:"Notas BOLA",
-    medical:"Ficha médica IDOR", teacher_sup:"Supervisión docente",
-    users:"Usuarios guardados",
-  };
-  const locked = new Set(window.LOCKED_SECTIONS);
-  panel.innerHTML = sectionHint(T("Marca lo que ocultas a los demás.","Hide sections from other users.")) +
-    `<div class="btn-row"><button class="btn ghost sm" id="lk-all">${T("Bloquear todo","Lock all")}</button>
-     <button class="btn ghost sm" id="lk-none">${T("Desbloquear todo","Unlock all")}</button></div>` +
-    `<div class="checklist">` + Object.entries(labels).map(([k,label]) => `
-      <label><input type="checkbox" data-lock="${k}" class="danger-sw" ${locked.has(k)?"checked":""}>
-        <span class="switch"></span><span class="cl-name">${label}</span>
-        <span class="tag ${locked.has(k)?"bad":"ok"}">${locked.has(k)?T("BLOQUEADO","LOCKED"):T("ABIERTO","OPEN")}</span></label>`).join("") +
-    `</div><button class="btn" id="lk-save">${T("Guardar cambios","Save changes")}</button>`;
-  const upd = () => document.querySelectorAll("[data-lock]").forEach(cb => {
-    const t = cb.parentElement.querySelector(".tag");
-    t.textContent = cb.checked ? T("BLOQUEADO","LOCKED") : T("ABIERTO","OPEN");
-    t.className = "tag " + (cb.checked ? "bad" : "ok");
-  });
-  document.querySelectorAll("[data-lock]").forEach(cb => cb.onchange = upd);
-  $("#lk-all").onclick = () => { document.querySelectorAll("[data-lock]").forEach(c=>c.checked=true); upd(); };
-  $("#lk-none").onclick = () => { document.querySelectorAll("[data-lock]").forEach(c=>c.checked=false); upd(); };
+  const sections = ["idor","bulk","upload","borrar","name","raid","mass_assign","ssrf",
+    "racer","anon_cedula","msg_detail","tasks_bola","grades_bola","medical","teacher_sup"];
+  panel.innerHTML = sectionHint(T("Bloquea secciones para usuarios no-admin y activa el kill-switch global.",
+                                  "Lock sections for non-admin users and enable global kill-switch.")) +
+    `<div class="checklist">
+       <label><input type="checkbox" id="lk-kill" ${window.ADMIN_SETTINGS.kill_switch ? "checked" : ""}>
+         <span class="switch danger-sw"></span>
+         <span class="cl-name">${T("Kill-switch global","Global kill-switch")}
+           <span class="cl-sub">${T("Bloquea todas las acciones no-admin","Locks all non-admin actions")}</span></span></label>
+       ${sections.map(s => `
+         <label><input type="checkbox" data-sec="${s}" ${window.LOCKED_SECTIONS.includes(s) ? "checked" : ""}>
+           <span class="switch danger-sw"></span>
+           <span class="cl-name">${s}</span></label>`).join("")}
+     </div>
+     <button class="btn red" id="lk-save">${T("Aplicar bloqueos","Apply locks")}</button>` + resultBox();
   $("#lk-save").onclick = () => run(async () => {
-    const sections = [...document.querySelectorAll("[data-lock]")].filter(x=>x.checked).map(x=>x.dataset.lock);
-    const r = await api("/api/lockdown", {sections});
-    if (r.ok) { window.LOCKED_SECTIONS = r.sections; applyAuthUI(); toast(T("Guardado","Saved"),"ok"); }
+    const picked = [];
+    panel.querySelectorAll("input[data-sec]").forEach(cb => { if (cb.checked) picked.push(cb.dataset.sec); });
+    const body = {sections: picked, settings: {kill_switch: $("#lk-kill").checked}};
+    const r = await api("/api/lockdown", body);
+    if (r.ok) { await refreshLockdown(); toast(T("Bloqueos aplicados","Locks applied"),"ok"); showResult("OK"); }
     else showError(r);
   });
 }
 function renderAdminSettings() {
   if (!window.IS_ADMIN) return;
-  const s = window.ADMIN_SETTINGS || {};
-  panel.innerHTML = sectionHint(T("Ajustes globales.","Global settings.")) +
-    field(T("Límite peticiones/seg (0 = ilimitado)","Max req/sec (0 = unlimited)"),
-      `<input type="number" id="as-rate" value="${s.rate_limit_global||0}" min="0" step="0.1">`) +
-    `<label class="check"><input type="checkbox" id="as-kill" class="danger-sw" ${s.kill_switch?"checked":""}>
-      <span class="switch"></span><b style="color:var(--red)">${T("APAGÓN: bloquear todo menos admin","KILL SWITCH")}</b></label>` +
-    `<button class="btn" id="as-save">${T("Aplicar","Apply")}</button>` + resultBox();
-  $("#as-save").onclick = () => run(async () => {
-    const r = await api("/api/admin/settings", {rate_limit_global:+$("#as-rate").value, kill_switch:$("#as-kill").checked});
-    if (r.ok) { window.ADMIN_SETTINGS = r.settings; applyAuthUI(); showResult(pretty(r.settings)); toast(T("Aplicado","Applied"),"ok"); }
+  panel.innerHTML = sectionHint(T("Ajustes del panel.", "Panel settings.")) +
+    field("Kill-switch",
+      `<select id="as-kill">
+         <option value="0" ${!window.ADMIN_SETTINGS.kill_switch ? "selected" : ""}>${T("Desactivado","Off")}</option>
+         <option value="1" ${window.ADMIN_SETTINGS.kill_switch ? "selected" : ""}>${T("Activado","On")}</option>
+       </select>`) +
+    `<button class="btn" id="as-go">${T("Guardar","Save")}</button>` + resultBox();
+  $("#as-go").onclick = () => run(async () => {
+    const r = await api("/api/admin/settings", {
+      settings: { kill_switch: $("#as-kill").value === "1" }
+    });
+    if (r.ok) { await refreshLockdown(); toast(T("Guardado","Saved"),"ok"); showResult("OK"); }
+    else showError(r);
   });
 }
 function renderAdminAudit() {
   if (!window.IS_ADMIN) return;
-  panel.innerHTML = sectionHint(T("Historial en Neon.","Activity history in Neon.")) +
-    `<button class="btn" id="au-go">${T("Actualizar","Refresh")}</button>` + resultBox();
-  const load = () => run(async () => {
+  panel.innerHTML = sectionHint(T("Registro de accesos y acciones administrativas.", "Audit log.")) +
+    `<button class="btn" id="au-go">${T("Cargar", "Load")}</button>` + resultBox();
+  $("#au-go").onclick = () => run(async () => {
     const r = await api("/api/admin/audit", null, "GET");
     if (!r.ok) return showError(r);
-    const rows = r.db_entries || r.entries || [];
-    showResult(rows.length
-      ? rows.map(e => {
-          const ts = e.created_at || e.ts || "";
-          const usr = e.username || e.user || "?";
-          const act = e.action || e.event || "?";
-          const det = e.detail ? (typeof e.detail === "string" ? e.detail : JSON.stringify(e.detail)) : "";
-          return `[${ts}] ${usr} · ${act}` + (det ? " · " + det : "");
-        }).join("\n")
-      : T("Sin registros","No entries"));
+    const log = r.log || r.entries || [];
+    const box = $("#result-box"); box.classList.add("show");
+    if (!log.length) { box.textContent = T("Sin registros.", "No entries."); return; }
+    box.innerHTML = log.map(x =>
+      `<div style="padding:6px 0;border-bottom:.5px solid var(--sep);font-family:var(--mono);font-size:11.5px">
+         ${escapeHtml(x.ts || "")} · ${escapeHtml(x.user || "")} · ${escapeHtml(x.action || "")}
+         ${x.detail ? " · " + escapeHtml(String(x.detail)) : ""}
+       </div>`
+    ).join("");
   });
-  $("#au-go").onclick = load; load();
 }
 function renderAdminSessions() {
   if (!window.IS_ADMIN) return;
-  panel.innerHTML = sectionHint(T("Sesiones activas en Neon.","Active sessions in Neon.")) +
-    `<button class="btn" id="asess-go">${T("Actualizar","Refresh")}</button>` + resultBox();
-  const load = () => run(async () => {
+  panel.innerHTML = sectionHint(T("Sesiones activas del panel.", "Active panel sessions.")) +
+    `<button class="btn" id="as2-go">${T("Cargar", "Load")}</button>` + resultBox();
+  $("#as2-go").onclick = () => run(async () => {
     const r = await api("/api/admin/sessions", null, "GET");
     if (!r.ok) return showError(r);
-    const rows = r.sessions || r.active || [];
-    showResult(rows.length
-      ? rows.map(s => `${s.id || "?"} · ${s.username || "?"} · ${s.ip || "?"} · ${s.created_at || "?"}`).join("\n")
-      : T("Sin sesiones","No sessions"));
+    const list = r.sessions || [];
+    const box = $("#result-box"); box.classList.add("show");
+    if (!list.length) { box.textContent = T("Sin sesiones.", "No sessions."); return; }
+    box.innerHTML = list.map(x =>
+      `<div style="padding:11px 0;border-bottom:.5px solid var(--sep)">
+         <b>${escapeHtml(x.user || "")}</b>
+         <span style="color:var(--muted)"> · ${escapeHtml(x.ts || "")} · ${escapeHtml(x.ip || "")}</span>
+         <button class="btn red sm" style="float:right" data-kill="${escapeHtml(x.user || "")}">${T("Matar","Kill")}</button>
+       </div>`
+    ).join("");
+    box.querySelectorAll("[data-kill]").forEach(b => {
+      b.onclick = () => run(async () => {
+        const r2 = await api("/api/admin/sessions/kill", {user:b.dataset.kill});
+        if (r2.ok) { b.closest("div").remove(); toast("OK", "ok"); }
+        else toast(r2.error || "Error", "err");
+      });
+    });
   });
-  $("#asess-go").onclick = load; load();
 }
 function renderAdminKillall() {
   if (!window.IS_ADMIN) return;
   panel.innerHTML =
-    `<div class="hero" style="border-color:rgba(255,69,58,.55);background:linear-gradient(135deg,rgba(255,69,58,.14),transparent)">
-       <h3>${T("Emergencia","Emergency")} <span class="tag bad">KILL</span></h3>
-       <p>${T("Cierra TODAS las sesiones activas de todos los usuarios. Todos deberán volver a iniciar sesión.",
-               "Kills ALL active sessions for every user. Everyone must sign in again.")}</p>
-       <button class="btn red" id="akill-go">${T("CERRAR TODAS LAS SESIONES","KILL ALL SESSIONS")}</button>
-     </div>` + resultBox();
-  $("#akill-go").onclick = () => {
-    if (!confirm(T("¿Cerrar TODAS las sesiones?","Kill ALL sessions?"))) return;
-    run(() => api("/api/admin/killall", {}).then(r => showResult(pretty(r, 4000))));
-  };
+    `<div class="hero" style="border-color:rgba(255,69,58,.4);background:linear-gradient(135deg,rgba(255,69,58,.15),transparent)">
+       <h3>${T("Emergencia", "Emergency")} <span class="tag bad">A8</span></h3>
+       <p>${T("Cierra todas las sesiones activas y activa el kill-switch global. Solo tú podrás reingresar.",
+               "Closes every active session and enables the global kill-switch. Only you can re-enter.")}</p>
+     </div>
+     <button class="btn red" id="kk-go">${T("EJECUTAR EMERGENCIA","RUN EMERGENCY")}</button>` + resultBox();
+  $("#kk-go").onclick = () => run(async () => {
+    if (!confirm(T("¿Cerrar todas las sesiones y activar kill-switch?",
+                   "Close all sessions and enable kill-switch?"))) return;
+    const r = await api("/api/admin/killall", {});
+    if (r.ok) { await refreshLockdown(); toast(T("Emergencia ejecutada","Emergency executed"),"ok"); showResult(pretty(r, 3000)); }
+    else showError(r);
+  });
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   USERS STORE — scan /buscarusuario/{id} and persist full records locally
-   ═══════════════════════════════════════════════════════════════════════════ */
-window.USERS_STORE_KEY = "jarx_users_store_v1";
-window.USERS_STORE_VERSION = 1;
-
-const UsersStore = {
-  _cache: null,
-  load() {
-    if (this._cache) return this._cache;
-    try {
-      const raw = localStorage.getItem(window.USERS_STORE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw);
-        if (data && data.version === window.USERS_STORE_VERSION && data.users) {
-          this._cache = data; return this._cache;
-        }
-      }
-    } catch (e) { console.warn("[users-store] parse fail:", e); }
-    this._cache = { version: window.USERS_STORE_VERSION, updated_at: null, users: {} };
-    return this._cache;
-  },
-  save() {
-    const d = this.load();
-    d.updated_at = new Date().toISOString();
-    try { localStorage.setItem(window.USERS_STORE_KEY, JSON.stringify(d)); }
-    catch (e) {
-      for (const id in d.users) { if (d.users[id]._raw) delete d.users[id]._raw; }
-      try { localStorage.setItem(window.USERS_STORE_KEY, JSON.stringify(d)); }
-      catch (e2) { console.error("[users-store] quota exhausted:", e2); }
-    }
-  },
-  all() { return Object.values(this.load().users); },
-  count() { return Object.keys(this.load().users).length; },
-  get(id) { return this.load().users[String(id)] || null; },
-  has(id) { return !!this.load().users[String(id)]; },
-  put(parsed, scanId) {
-    if (!parsed || !parsed.id) return null;
-    const id = String(parsed.id);
-    const d = this.load();
-    const rec = {
-      id: parsed.id,
-      login: parsed.login || "",
-      id_tipo_usuario: parsed.id_tipo_usuario ?? null,
-      idperfil: parsed.idperfil ?? null,
-      nombresusu: parsed.nombresusu || "",
-      apellidosusu: parsed.apellidosusu || "",
-      cedulausu: parsed.cedulausu || "",
-      emailusu: parsed.emailusu || "",
-      telefonousu: parsed.telefonousu || "",
-      token: parsed.token || "",
-      token_len: (parsed.token || "").length,
-      _raw: parsed,
-      _captured_at: new Date().toISOString(),
-      _scan_id: scanId || null,
-    };
-    d.users[id] = rec;
-    return rec;
-  },
-  putMany(list, scanId) {
-    const out = [];
-    for (const p of list) { const r = this.put(p, scanId); if (r) out.push(r); }
-    this.save();
-    return out;
-  },
-  remove(id) { const d = this.load(); delete d.users[String(id)]; this.save(); },
-  clear() {
-    this._cache = { version: window.USERS_STORE_VERSION, updated_at: null, users: {} };
-    this.save();
-  },
-  exportJSON() { return JSON.stringify(this.load(), null, 2); },
-  importJSON(text) {
-    const data = JSON.parse(text);
-    if (!data || !data.users) throw new Error("invalid format");
-    const d = this.load();
-    Object.assign(d.users, data.users);
-    this.save();
-    return Object.keys(data.users).length;
-  },
-};
-
-const UsersScanner = {
-  _stop: false,
-  stop() { this._stop = true; },
-  expandIds(spec) {
-    if (spec.mode === "list") return spec.ids.filter(x => Number.isFinite(+x)).map(x => String(+x));
-    if (spec.mode === "range") {
-      const s = Math.max(1, Math.min(+spec.start, +spec.end));
-      const e = Math.max(+spec.start, +spec.end);
-      const arr = []; for (let i = s; i <= e; i++) arr.push(String(i));
-      return arr;
-    }
-    if (spec.mode === "single") return [String(+spec.id)];
-    return [];
-  },
-  async scan({ ids, workers = 3, delayMs = 80, onProgress, onUser, skipExisting = true }) {
-    this._stop = false;
-    const scanId = "scan-" + Date.now().toString(36);
-    const queue = ids.slice();
-    const stats = {
-      total: queue.length, processed: 0, stored: 0, skipped: 0, failed: 0,
-      errors: [], started_at: new Date().toISOString(),
-    };
-    const sleep = ms => new Promise(r => setTimeout(r, ms));
-    const worker = async () => {
-      while (queue.length && !this._stop) {
-        const id = queue.shift();
-        if (skipExisting && UsersStore.has(id)) {
-          stats.skipped++; stats.processed++;
-          onProgress && onProgress({ ...stats, current_id: id, phase: "skip" });
-          continue;
-        }
-        const r = await api("/api/idor/user", { id });
-        if (r && r.ok && r.parsed && r.parsed.id) {
-          const rec = UsersStore.put(r.parsed, scanId);
-          UsersStore.save();
-          stats.stored++;
-          onUser && onUser(rec);
-        } else {
-          stats.failed++;
-          stats.errors.push({ id, error: (r && (r.error || ("HTTP " + (r._http ?? r.status)))) || "unknown" });
-        }
-        stats.processed++;
-        onProgress && onProgress({ ...stats, current_id: id, phase: "done" });
-        if (delayMs > 0) await sleep(delayMs);
-      }
-    };
-    const pool = [];
-    for (let i = 0; i < Math.min(workers, queue.length || 1); i++) pool.push(worker());
-    await Promise.all(pool);
-    stats.stopped = this._stop;
-    stats.finished_at = new Date().toISOString();
-    return { scanId, stats };
-  },
-};
-
-function renderUsers() {
-  const count = UsersStore.count();
-  panel.innerHTML = `
-    <div class="hero" style="border-color:rgba(100,210,255,.35);background:linear-gradient(135deg,rgba(100,210,255,.1),transparent)">
-      <h3>${T("Almacén de usuarios", "User store")} <span class="tag info">${count} ${T("guardados", "stored")}</span></h3>
-      <p>${T("Captura registros completos vía <code>/buscarusuario/{id}</code> y los guarda localmente. Cada ID es clave única y se sobrescribe con la captura más reciente. Se persiste en <code>localStorage</code> — sobrevive recargas.",
-              "Captures full records via <code>/buscarusuario/{id}</code> and stores them locally. Each ID is a unique key and gets overwritten by the latest capture. Persists in <code>localStorage</code> — survives reloads.")}</p>
-    </div>
-
-    <div class="card">
-      <h3>${T("Escanear", "Scan")}</h3>
-      <p>${T("Elige rango, lista o ID único. Cada usuario guardado incluye los 58 campos (login, perfil, cédula, correo, teléfono, token móvil).",
-              "Choose range, list or single ID. Each stored user includes all 58 fields (login, profile, cédula, email, phone, mobile token).")}</p>
-      ${field(T("Modo", "Mode"), `<select id="us-mode">
-        <option value="range">${T("Rango", "Range")}</option>
-        <option value="list">${T("Lista de IDs", "ID list")}</option>
-        <option value="single">${T("Un ID", "Single ID")}</option></select>`)}
-      <div id="us-range-box" class="row">
-        <div>${field(T("Desde", "From"), `<input type="number" id="us-start" value="1" min="1">`)}</div>
-        <div>${field(T("Hasta", "To"), `<input type="number" id="us-end" value="100" min="1">`)}</div>
-      </div>
-      <div id="us-list-box" style="display:none">${field(T("IDs", "IDs"), `<input type="text" id="us-ids" placeholder="1, 42, 245, 541">`)}</div>
-      <div id="us-single-box" style="display:none">${field(T("ID", "ID"), `<input type="number" id="us-one" value="1" min="1">`)}</div>
-      <div class="row">
-        <div>${field(T("Workers", "Workers"), `<input type="number" id="us-workers" value="3" min="1" max="12">`)}</div>
-        <div>${field(T("Delay (ms)", "Delay (ms)"), `<input type="number" id="us-delay" value="80" min="0" step="10">`)}</div>
-      </div>
-      <label class="check"><input type="checkbox" id="us-skip" checked> ${T("Saltar IDs ya guardados", "Skip already stored IDs")}</label>
-      <div class="btn-row">
-        <button class="btn green" id="us-go">${T("ESCANEAR", "SCAN")}</button>
-        <button class="btn red sm" id="us-stop" disabled>${T("Detener", "Stop")}</button>
-      </div>
-      <div id="us-progress" style="margin-top:12px;display:none">
-        <div style="height:6px;background:var(--glass-soft);border-radius:99px;overflow:hidden">
-          <div id="us-bar" style="height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--teal));transition:width .25s var(--ease)"></div>
-        </div>
-        <div id="us-stats" class="hint" style="margin-top:6px"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>${T("Filtros y acciones", "Filters & actions")}</h3>
-      <div class="row">
-        <div>${field(T("Buscar", "Search"), `<input type="text" id="us-filter" placeholder="login, cédula, correo, nombre…">`)}</div>
-        <div>${field(T("Orden", "Sort"), `<select id="us-sort">
-          <option value="id">ID ↑</option>
-          <option value="id_desc">ID ↓</option>
-          <option value="login">login</option>
-          <option value="recent">${T("más reciente", "most recent")}</option></select>`)}</div>
-      </div>
-      <div class="btn-row">
-        <button class="btn ghost sm" id="us-export">${T("Exportar JSON", "Export JSON")}</button>
-        <button class="btn ghost sm" id="us-copy">${T("Copiar todo", "Copy all")}</button>
-        <button class="btn ghost sm" id="us-import">${T("Importar JSON", "Import JSON")}</button>
-        <button class="btn red sm" id="us-clear">${T("Borrar todo", "Clear all")}</button>
-      </div>
-    </div>
-
-    <div id="us-list" style="margin-top:10px"></div>
-
-    <div id="us-detail-mask" class="sheet-mask">
-      <div class="sheet glass" style="max-width:560px">
-        <div class="grabber"></div>
-        <h1 id="us-detail-title" style="font-size:17px"></h1>
-        <p class="sub" id="us-detail-sub"></p>
-        <div class="result show" id="us-detail-body" style="max-height:60vh"></div>
-        <div class="btn-row" style="margin-top:14px">
-          <button class="btn red sm" id="us-detail-del">${T("Eliminar", "Delete")}</button>
-          <button class="btn ghost sm" id="us-detail-close">${T("Cerrar", "Close")}</button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  const mode = $("#us-mode");
-  const syncMode = () => {
-    const m = mode.value;
-    $("#us-range-box").style.display = m === "range" ? "" : "none";
-    $("#us-list-box").style.display = m === "list" ? "" : "none";
-    $("#us-single-box").style.display = m === "single" ? "" : "none";
-  };
-  mode.onchange = syncMode; syncMode();
-
-  const renderList = () => {
-    const q = ($("#us-filter").value || "").toLowerCase().trim();
-    const sort = $("#us-sort").value;
-    let users = UsersStore.all();
-    if (q) {
-      users = users.filter(u =>
-        (u.login || "").toLowerCase().includes(q) ||
-        (u.cedulausu || "").toLowerCase().includes(q) ||
-        (u.emailusu || "").toLowerCase().includes(q) ||
-        (u.nombresusu || "").toLowerCase().includes(q) ||
-        (u.apellidosusu || "").toLowerCase().includes(q)
-      );
-    }
-    if (sort === "id_desc") users.sort((a, b) => b.id - a.id);
-    else if (sort === "login") users.sort((a, b) => (a.login || "").localeCompare(b.login || ""));
-    else if (sort === "recent") users.sort((a, b) => (b._captured_at || "").localeCompare(a._captured_at || ""));
-    else users.sort((a, b) => a.id - b.id);
-
-    const box = $("#us-list");
-    if (!users.length) {
-      box.innerHTML = `<div class="card"><p>${T("Sin usuarios guardados todavía. Corre un escaneo arriba.", "No stored users yet. Run a scan above.")}</p></div>`;
-      return;
-    }
-    box.innerHTML = `<div class="group">
-      <div class="row-cell" style="border-bottom:.5px solid var(--sep-hi);background:rgba(255,255,255,.02)">
-        <span class="cell-ico">#</span>
-        <span class="cell-body"><span class="cell-title">${users.length} ${T("usuarios", "users")}</span>
-          <span class="cell-sub">${T("click para ver el registro completo", "click to view full record")}</span></span>
-      </div>
-      ${users.map(u => `
-        <div class="row-cell" data-uid="${u.id}" style="cursor:pointer">
-          <span class="cell-ico">${u.id}</span>
-          <span class="cell-body">
-            <span class="cell-title">${u.login || "(sin login)"} · ${u.nombresusu || ""} ${u.apellidosusu || ""}</span>
-            <span class="cell-sub">${T("cédula", "cédula")}: ${u.cedulausu || "—"} · ${T("perfil", "profile")}: ${u.idperfil ?? "—"} · token: ${u.token_len}ch</span>
-          </span>
-          <span class="tag ${u.token ? "warn" : "info"}">${u.token ? "TOKEN" : "NO-TOK"}</span>
-        </div>`).join("")}
-    </div>`;
-    box.querySelectorAll("[data-uid]").forEach(el => el.onclick = () => openDetail(el.dataset.uid));
-  };
-
-  const openDetail = (id) => {
-    const u = UsersStore.get(id);
-    if (!u) return;
-    $("#us-detail-title").textContent = "#" + u.id + " · " + (u.login || "");
-    $("#us-detail-sub").textContent = (u.nombresusu || "") + " " + (u.apellidosusu || "");
-    $("#us-detail-body").textContent = JSON.stringify(u, null, 2);
-    $("#us-detail-mask").classList.add("show");
-    $("#us-detail-del").onclick = () => {
-      UsersStore.remove(id);
-      $("#us-detail-mask").classList.remove("show");
-      renderList();
-      toast(T("Usuario eliminado", "User deleted"), "info");
-    };
-  };
-  $("#us-detail-close").onclick = () => $("#us-detail-mask").classList.remove("show");
-
-  $("#us-filter").oninput = renderList;
-  $("#us-sort").onchange = renderList;
-
-  $("#us-go").onclick = () => run(async () => {
-    let spec;
-    const m = mode.value;
-    if (m === "range") spec = { mode: "range", start: +$("#us-start").value, end: +$("#us-end").value };
-    else if (m === "list") spec = { mode: "list", ids: $("#us-ids").value.split(/[,\s]+/).filter(Boolean).map(Number) };
-    else spec = { mode: "single", id: +$("#us-one").value };
-    const ids = UsersScanner.expandIds(spec);
-    if (!ids.length) return toast(T("Sin IDs válidos", "No valid IDs"), "err");
-    if (ids.length > 5000 && !confirm(T("Vas a escanear " + ids.length + " IDs. ¿Continuar?",
-      "About to scan " + ids.length + " IDs. Continue?"))) return;
-
-    const prog = $("#us-progress"); prog.style.display = "block";
-    const stopBtn = $("#us-stop"); stopBtn.disabled = false;
-    const goBtn = $("#us-go"); goBtn.disabled = true;
-
-    const workers = Math.max(1, Math.min(12, +$("#us-workers").value || 3));
-    const delayMs = Math.max(0, +$("#us-delay").value || 80);
-    const skip = $("#us-skip").checked;
-
-    const updateProgress = (st) => {
-      const pct = st.total ? Math.floor(st.processed / st.total * 100) : 0;
-      $("#us-bar").style.width = pct + "%";
-      $("#us-stats").textContent =
-        `${st.processed}/${st.total} · ${T("guardados", "stored")}: ${st.stored} · ` +
-        `${T("saltados", "skipped")}: ${st.skipped} · ${T("fallos", "failed")}: ${st.failed}` +
-        (st.current_id ? " · → " + st.current_id : "");
-    };
-
-    const res = await UsersScanner.scan({
-      ids, workers, delayMs, skipExisting: skip, onProgress: updateProgress,
-    });
-
-    stopBtn.disabled = true; goBtn.disabled = false;
-    renderUsers();
-    toast(`${T("Escaneo", "Scan")}: +${res.stats.stored} · ✕${res.stats.failed} · ⌛${res.stats.skipped}`,
-      res.stats.failed ? "warn" : "ok");
-  }, T("Escaneando usuarios…", "Scanning users…"));
-
-  $("#us-stop").onclick = () => {
-    UsersScanner.stop();
-    toast(T("Deteniendo…", "Stopping…"), "warn");
-  };
-
-  $("#us-export").onclick = () => {
-    const blob = new Blob([UsersStore.exportJSON()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url;
-    a.download = `jarx-users-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`;
-    a.click(); URL.revokeObjectURL(url);
-    toast(T("Exportado", "Exported"), "ok");
-  };
-  $("#us-copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(UsersStore.exportJSON()); toast(T("Copiado", "Copied"), "ok"); }
-    catch { toast(T("No se pudo copiar", "Copy failed"), "err"); }
-  };
-  $("#us-import").onclick = () => {
-    const inp = document.createElement("input");
-    inp.type = "file"; inp.accept = ".json,application/json";
-    inp.onchange = async () => {
-      const f = inp.files[0]; if (!f) return;
-      try {
-        const n = UsersStore.importJSON(await f.text());
-        toast(T("Importados", "Imported") + ": " + n, "ok");
-        renderList();
-      } catch (e) { toast(T("Archivo inválido", "Invalid file"), "err"); }
-    };
-    inp.click();
-  };
-  $("#us-clear").onclick = () => {
-    if (!confirm(T("¿Borrar TODOS los usuarios guardados?", "Delete ALL stored users?"))) return;
-    UsersStore.clear(); renderList(); toast(T("Almacén vacío", "Store cleared"), "info");
-  };
-
-  renderList();
-}
-
-/* ── MODULES registry ── */
+/* ── MODULES MAP ── */
 const MODULES = {
   home: renderHome,
   status: renderStatus,
   students: renderStudents,
   target_session: renderTargetSession,
   idor: renderIdor,
+  profile: renderProfile,
   mobile: renderMobile,
   upload: renderUpload,
   oracle: renderOracle,
@@ -2050,94 +1413,95 @@ const MODULES = {
   admin_settings: renderAdminSettings,
   admin_audit: renderAdminAudit,
   admin_sessions: renderAdminSessions,
-  admin_killall: renderAdminKillall,
+  admin_killall: renderAdminKillall
 };
 
+/* ── NAVIGATION ── */
 function goModule(mod) {
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("sel", b.dataset.mod === mod));
-  document.querySelectorAll("#mobile-bar button").forEach(b => b.classList.toggle("sel", b.dataset.tab === mod));
-  const active = document.querySelector(`nav button[data-mod="${mod}"]`);
-  const label = active?.querySelector("span:last-child")?.textContent || mod;
-  if (title) title.textContent = label;
-  if (panel) panel.innerHTML = "";
-  const fn = MODULES[mod];
-  if (fn) {
-    try { fn(); } catch (e) { console.error("[module " + mod + "]", e); panel.innerHTML = `<div class="card"><p style="color:var(--red)">Error: ${e.message || e}</p></div>`; }
+  const btn = document.querySelector(`nav button[data-mod="${mod}"]`);
+  if (!btn) return;
+  if (btn.classList.contains("locked") || btn.classList.contains("lock-admin")) {
+    toast(T("Bloqueado por admin", "Locked by admin"), "err");
+    return;
   }
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("sel", b === btn));
+  document.querySelectorAll("#mobile-bar button").forEach(b => b.classList.toggle("sel", b.dataset.tab === mod));
+  const fn = MODULES[mod];
+  if (!fn) return;
+  const labelEl = btn.querySelector(`span[data-${window.LANG}]`);
+  title.textContent = labelEl ? labelEl.dataset[window.LANG] : mod;
+  panel.innerHTML = "";
+  fn();
   if (window.innerWidth <= 760) {
-    const pl = $("#panel-left"), po = $("#panel-output");
-    if (pl) pl.classList.remove("mobile-hide");
-    if (po) po.classList.remove("mobile-show");
+    $("#panel-left").classList.remove("mobile-hide");
+    $("#panel-output").classList.remove("mobile-show");
   }
 }
 
-/* ── Mobile drawer builder ── */
 function buildMobileDrawer() {
   const list = $("#mobile-drawer-list");
-  const nav = $("#nav");
-  if (!list || !nav) return;
-  list.innerHTML = "";
-  [...nav.children].forEach(el => {
+  if (!list) return;
+  const html = [];
+  document.querySelectorAll("#nav > *").forEach(el => {
     if (el.classList.contains("g")) {
-      const g = document.createElement("div");
-      g.className = "g";
-      g.textContent = el.textContent;
-      list.appendChild(g);
-    } else if (el.tagName === "BUTTON") {
-      const btn = el.cloneNode(true);
-      if (btn.classList.contains("locked") || btn.classList.contains("lock-admin")) {
-        btn.disabled = true;
-      } else {
-        btn.onclick = () => {
-          goModule(btn.dataset.mod);
-          $("#mobile-drawer").classList.remove("show");
-        };
-      }
-      list.appendChild(btn);
+      if (el.classList.contains("admin-only") && !window.IS_ADMIN) return;
+      const label = window.LANG === "es" ? el.dataset.es : el.dataset.en;
+      html.push(`<div class="g">${escapeHtml(label || "")}</div>`);
+      return;
     }
+    if (!el.dataset || !el.dataset.mod) return;
+    if (el.classList.contains("locked") || el.classList.contains("lock-admin")) return;
+    if (el.classList.contains("admin-only") && !window.IS_ADMIN) return;
+    const ico = el.querySelector(".ico")?.textContent || "";
+    const lbl = el.querySelector(`span[data-${window.LANG}]`);
+    const label = lbl ? lbl.dataset[window.LANG] : el.textContent.trim();
+    const sel = el.classList.contains("sel") ? ' class="sel"' : "";
+    html.push(
+      `<button data-mod="${el.dataset.mod}"${sel}>
+         <span class="ico">${escapeHtml(ico)}</span>
+         <span>${escapeHtml(label)}</span>
+       </button>`
+    );
+  });
+  list.innerHTML = html.join("");
+  list.querySelectorAll("button[data-mod]").forEach(b => {
+    b.onclick = () => {
+      goModule(b.dataset.mod);
+      $("#mobile-drawer").classList.remove("show");
+    };
   });
 }
 
-/* ── Wiring ── */
+/* ── OUTPUT VIEW (mobile) ── */
+function syncOutputBtn() {
+  const mobile = window.innerWidth <= 760;
+  $("#btn-output").style.display = mobile ? "" : "none";
+}
+window.addEventListener("resize", syncOutputBtn);
+syncOutputBtn();
+$("#btn-output").onclick = () => {
+  $("#panel-left").classList.toggle("mobile-hide");
+  $("#panel-output").classList.toggle("mobile-show");
+};
+
+/* ── INIT ── */
 document.querySelectorAll("nav button").forEach(b => {
-  if (!b.dataset.mod) return;
-  b.addEventListener("click", () => {
-    if (b.classList.contains("locked") || b.classList.contains("lock-admin")) return;
-    goModule(b.dataset.mod);
-  });
+  b.onclick = () => goModule(b.dataset.mod);
 });
 document.querySelectorAll("#mobile-bar button").forEach(b => {
-  b.addEventListener("click", () => {
-    const tab = b.dataset.tab;
-    if (tab === "more") {
+  b.onclick = () => {
+    if (b.dataset.tab === "more") {
       buildMobileDrawer();
       $("#mobile-drawer").classList.add("show");
       return;
     }
-    goModule(tab);
-  });
+    goModule(b.dataset.tab);
+  };
 });
-$("#mobile-drawer").addEventListener("click", (e) => {
-  if (e.target.id === "mobile-drawer") $("#mobile-drawer").classList.remove("show");
-});
-$("#btn-output").addEventListener("click", () => {
-  const po = $("#panel-output"), pl = $("#panel-left");
-  if (!po || !pl) return;
-  po.classList.toggle("mobile-show");
-  pl.classList.toggle("mobile-hide");
-});
-
-/* ── Init ── */
-(function init() {
-  applyI18n();
-  buildMobileDrawer();
-  if (window.innerWidth <= 760) {
-    const bo = $("#btn-output");
-    if (bo) bo.style.display = "";
-  }
-  // preload lockdown / students if session already exists in cookies
-  refreshLockdown().catch(() => {});
-})();
+$("#mobile-drawer").onclick = e => {
+  if (e.target === $("#mobile-drawer")) $("#mobile-drawer").classList.remove("show");
+};
+applyI18n();
+$("#lg-user").focus();
+goModule("home");
 </script>
-</body>
-</html>
