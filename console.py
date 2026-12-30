@@ -70,7 +70,7 @@ ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "admin")
 # Set JARX_ADMIN_HASH in the environment or .env.key (untracked).
 ADMIN_PASS_HASH = os.environ.get("JARX_ADMIN_HASH", "")
 # Ephemeral signing key for session cookies (never committed; rotates on restart).
-SESSION_SECRET = os.environ.get("JARX_SESSION_SECRET") or secrets.token_bytes(32)
+SESSION_SECRET = (os.environ.get("JARX_SESSION_SECRET") or secrets.token_urlsafe(48)).encode("utf-8")
 LOGIN_ATTEMPTS: dict[str, list[float]] = {}
 _LOGIN_LOCK = threading.Lock()
 
@@ -199,6 +199,29 @@ BROWSER_HEADERS = {
 
 app = Flask(__name__, static_folder=None)
 
+
+@app.before_request
+def protect_api_routes():
+    """Require a validated session before any API can read or mutate data."""
+    if not request.path.startswith("/api/"):
+        return None
+    if request.path in ("/api/login", "/api/login/diagnose", "/api/access/request"):
+        return None
+    if is_admin() or is_authorized():
+        return check_origin()
+    return jsonify(ok=False, denied=True, error="Acceso denegado"), 401
+
+
+@app.after_request
+def protect_response_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
 _lockdown = {"sections": set()}
 _lockdown_lock = threading.Lock()
 _admin_state_lock = threading.Lock()
@@ -235,7 +258,7 @@ def audit(event: str, detail: str = "", level: str = "info") -> None:
 
 
 def is_admin() -> bool:
-    return request.cookies.get("rc_admin") == "1"
+    return read_signed_cookie("rc_admin") == "1"
 
 
 def locked_sections() -> list[str]:
@@ -244,7 +267,7 @@ def locked_sections() -> list[str]:
 
 
 def sid_from_request() -> str:
-    return request.cookies.get("rc_sid") or str(uuid.uuid4())
+    return read_signed_cookie("rc_sid") or str(uuid.uuid4())
 
 
 def _current_username() -> str:
@@ -720,6 +743,11 @@ def index():
     return send_from_directory(HERE, "console.html")
 
 
+@app.route("/healthz", methods=["GET"])
+def healthz():
+    return jsonify(ok=True)
+
+
 @app.route("/jarx.png")
 def jarx_logo():
     if not os.path.isfile(LOGO):
@@ -765,7 +793,7 @@ def api_login():
     if hmac.compare_digest(user, ADMIN_USER):
         if verify_admin_password(password):
             resp = jsonify(ok=True, admin=True, working_field="username")
-            resp.set_cookie("rc_admin", "1", httponly=True, samesite="Lax", max_age=86400 * 7)
+            set_signed_cookie(resp, "rc_admin", "1")
             audit("login", f"admin:{user}", "warn")
             return resp
         audit("login_failed", f"admin:{user}", "warn")
@@ -781,7 +809,7 @@ def api_login():
     do_target_login(user, password, sid)
     resp = jsonify(ok=True, admin=False, working_field="username",
                    cookies=list(get_session(sid).cookies.get_dict().keys()))
-    resp.set_cookie("rc_sid", sid, httponly=True, samesite="Lax", max_age=86400 * 7)
+    set_signed_cookie(resp, "rc_sid", sid)
     audit("login", f"user:{user}", "info")
     return resp
 
@@ -857,8 +885,8 @@ def api_login_diagnose():
 @app.route("/api/logout", methods=["POST"])
 def api_logout():
     resp = jsonify(ok=True)
-    resp.set_cookie("rc_admin", "", max_age=0)
-    resp.set_cookie("rc_sid", "", max_age=0)
+    resp.delete_cookie("rc_admin", httponly=True, samesite="Strict")
+    resp.delete_cookie("rc_sid", httponly=True, samesite="Strict")
     return resp
 
 

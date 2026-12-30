@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: jarx
+    runtime: docker
+    dockerfilePath: ./dockerfile
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: JARX_ADMIN_USER
+        sync: false
+      - key: JARX_ADMIN_HASH
+        sync: false
+      - key: JARX_SESSION_SECRET
+        sync: false
+      - key: JARX_DATABASE_URL
+        sync: false
+      - key: JARX_SECURE_COOKIE
+        value: "1"

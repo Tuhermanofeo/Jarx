@@ -20,5 +20,5 @@ COPY . .
 
 EXPOSE 5000
 
-# Como usas pty/termios/threading, arrancar directo suele dar menos líos que multi-worker
-CMD ["python", "console.py"]
+# Keep one process because authenticated sessions and jobs live in process memory.
+CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 8 --bind 0.0.0.0:${PORT:-10000} console:app"]
