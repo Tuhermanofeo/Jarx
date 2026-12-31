@@ -708,6 +708,132 @@ def users_count() -> int:
     return int(rows[0]["n"]) if rows else 0
 
 
+# ---------------------------------------------------------------- Registered UEs + per-UE students + activity
+def init_ue_registry() -> None:
+    init_db()
+    with connect() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS jarx_ues (
+                base TEXT PRIMARY KEY,
+                ue_name TEXT NOT NULL DEFAULT '',
+                first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                hits INT NOT NULL DEFAULT 1
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS jarx_ue_students (
+                ue_base TEXT NOT NULL,
+                student_id BIGINT NOT NULL,
+                data TEXT NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (ue_base, student_id)
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS jarx_user_activity (
+                username TEXT PRIMARY KEY,
+                last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_action TEXT NOT NULL DEFAULT '',
+                ue_base TEXT NOT NULL DEFAULT '',
+                hits INT NOT NULL DEFAULT 1
+            )
+        """)
+
+
+def register_ue(base: str, ue_name: str = "") -> dict:
+    init_ue_registry()
+    with connect() as conn:
+        row = conn.execute("""
+            INSERT INTO jarx_ues (base, ue_name) VALUES (%s, %s)
+            ON CONFLICT (base) DO UPDATE SET
+              ue_name = CASE WHEN EXCLUDED.ue_name <> '' THEN EXCLUDED.ue_name ELSE jarx_ues.ue_name END,
+              last_seen = NOW(), hits = jarx_ues.hits + 1
+            RETURNING base, ue_name, first_seen, last_seen, hits
+        """, (base, ue_name))[0]
+    return dict(row)
+
+
+def list_ues() -> list[dict]:
+    init_ue_registry()
+    with connect() as conn:
+        return [dict(r) for r in conn.execute(
+            "SELECT base, ue_name, first_seen, last_seen, hits FROM jarx_ues ORDER BY last_seen DESC")]
+
+
+def track_activity(username: str, action: str, ue_base: str = "") -> None:
+    if not username:
+        return
+    try:
+        init_ue_registry()
+        with connect() as conn:
+            conn.execute("""
+                INSERT INTO jarx_user_activity (username, last_action, ue_base)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (username) DO UPDATE SET
+                  last_seen = NOW(), last_action = EXCLUDED.last_action,
+                  ue_base = CASE WHEN EXCLUDED.ue_base <> '' THEN EXCLUDED.ue_base ELSE jarx_user_activity.ue_base END,
+                  hits = jarx_user_activity.hits + 1
+            """, (username, action[:200], ue_base))
+    except Exception:
+        pass
+
+
+def list_activity() -> list[dict]:
+    init_ue_registry()
+    with connect() as conn:
+        return [dict(r) for r in conn.execute(
+            "SELECT username, last_seen, last_action, ue_base, hits "
+            "FROM jarx_user_activity ORDER BY last_seen DESC LIMIT 500")]
+
+
+def save_ue_student(ue_base: str, student_id: int, data: dict) -> dict:
+    init_ue_registry()
+    payload = json.dumps(data, ensure_ascii=True, default=str)
+    with connect() as conn:
+        row = conn.execute("""
+            INSERT INTO jarx_ue_students (ue_base, student_id, data) VALUES (%s, %s, %s)
+            ON CONFLICT (ue_base, student_id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()
+            RETURNING ue_base, student_id, updated_at
+        """, (ue_base, int(student_id), payload))[0]
+    return dict(row)
+
+
+def list_ue_students(ue_base: str, q: str = "", limit: int = 1000) -> list[dict]:
+    init_ue_registry()
+    with connect() as conn:
+        if q:
+            rows = conn.execute(
+                "SELECT student_id, data, updated_at FROM jarx_ue_students "
+                "WHERE ue_base = %s AND (CAST(student_id AS TEXT) = %s OR data ILIKE %s) "
+                "ORDER BY student_id LIMIT %s", (ue_base, q, f"%{q}%", int(limit)))
+        else:
+            rows = conn.execute(
+                "SELECT student_id, data, updated_at FROM jarx_ue_students "
+                "WHERE ue_base = %s ORDER BY student_id LIMIT %s", (ue_base, int(limit)))
+    out = []
+    for r in rows:
+        try:
+            d = json.loads(r["data"])
+        except Exception:
+            d = {}
+        out.append({"id": r["student_id"], "login": d.get("login"),
+                    "nombre": d.get("nombresusu"), "apellido": d.get("apellidosusu"),
+                    "cedula": d.get("cedulausu"), "email": d.get("emailusu"),
+                    "tipo": d.get("id_tipo_usuario"), "perfil": d.get("idperfil"),
+                    "has_token": bool(d.get("token")), "fields": len(d),
+                    "updated_at": r["updated_at"]})
+    return out
+
+
+def ue_students_count(ue_base: str) -> int:
+    init_ue_registry()
+    with connect() as conn:
+        rows = conn.execute("SELECT COUNT(*) AS n FROM jarx_ue_students WHERE ue_base = %s",
+                            (ue_base,))
+    return int(rows[0]["n"]) if rows else 0
+
+
 def list_events(limit: int = 200) -> list[dict]:
     try:
         init_db()

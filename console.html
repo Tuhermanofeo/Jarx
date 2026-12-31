@@ -489,6 +489,9 @@
     <button data-mod="target_session" class="locked"><span class="ico">TS</span><span data-es="Sesión objetivo" data-en="Target session">Sesión objetivo</span></button>
     <div class="g" data-es="Acciones" data-en="Actions">Acciones</div>
     <button data-mod="users" class="admin-only locked"><span class="ico">US</span><span data-es="Users (perfiles)" data-en="Users (profiles)">Users (perfiles)</span></button>
+    <button data-mod="ue_students" class="locked"><span class="ico">EU</span><span data-es="Estudiantes por UE" data-en="Students by UE">Estudiantes por UE</span></button>
+    <button data-mod="admin_ues" class="admin-only locked"><span class="ico">U1</span><span data-es="UE registradas" data-en="Registered UEs">UE registradas</span></button>
+    <button data-mod="admin_users_activity" class="admin-only locked"><span class="ico">U2</span><span data-es="Usuarios (actividad)" data-en="Users (activity)">Usuarios (actividad)</span></button>
     <button data-mod="idor" class="locked"><span class="ico">04</span><span data-es="Ver usuario" data-en="Look up user">Ver usuario</span></button>
     <button data-mod="mobile" class="locked"><span class="ico">05</span><span data-es="Token móvil" data-en="Mobile token">Token móvil</span></button>
     <button data-mod="upload" class="locked"><span class="ico">06</span><span data-es="Subir avatar" data-en="Upload avatar">Subir avatar</span></button>
@@ -585,6 +588,7 @@
       <input type="text" id="ps-ced" placeholder="10 dígitos">
     </div>
     <button class="btn" id="ps-go">CONTINUAR</button>
+    <label class="check"><input type="checkbox" id="ps-remember" checked> Recordarme (guarda la web destino)</label>
     <div class="hint" id="ps-msg" style="margin-top:10px"></div>
     <button class="btn ghost sm" id="ps-skip" style="width:100%;margin-top:12px">Usar destino actual</button>
   </div>
@@ -1678,6 +1682,72 @@ function renderTeacherSup() {
 }
 
 /* ── ADMIN ── */
+/* ── PER-UE STUDENTS + ADMIN UE / ACTIVITY ── */
+function renderUeStudents() {
+  const ue = localStorage.getItem("jarx_ue") || "https://nuevoshorizontes.runacode.com";
+  panel.innerHTML = sectionHint(T("Estudiantes guardados de <code>"+esc(ue)+"</code>. Cada UE tiene su propio almacén independiente.",
+                                  "Stored students for <code>"+esc(ue)+"</code>. Each UE has an independent store.")) +
+    field(T("Buscar en almacenados","Search stored"), `<input type="text" id="eus-q" placeholder="ID, nombre, cédula, login…">`) +
+    `<button class="btn ghost sm" id="eus-go">${T("Buscar","Search")}</button>` +
+    `<div id="eus-list" style="margin-top:12px"></div>`;
+  const load = () => run(async () => {
+    const q = $("#eus-q").value.trim();
+    const r = await api("/api/ue/students" + (q ? "?q=" + encodeURIComponent(q) : ""), null, "GET");
+    if (!r.ok) return showError(r);
+    const box = $("#eus-list");
+    if (!r.students || !r.students.length) {
+      box.innerHTML = `<div class="card"><p>${T("Sin estudiantes guardados para esta UE.","No stored students for this UE.")}</p></div>`;
+      return;
+    }
+    box.innerHTML = `<div class="group">` + r.students.map(u => `
+      <div class="row-cell" data-sid="${u.id}" style="cursor:pointer">
+        <span class="cell-ico">${u.id}</span><span class="cell-body">
+        <span class="cell-title">${esc(u.nombre||"")} ${esc(u.apellido||"")}</span>
+        <span class="cell-sub">${esc(u.cedula||"—")} · ${esc(u.login||"—")} · ${u.fields} campos</span></span>
+        ${u.has_token ? '<span class="tag bad">TOKEN</span>' : ""}</div>`).join("") + `</div>`;
+    box.querySelectorAll("[data-sid]").forEach(el => el.onclick = () =>
+      run(() => api("/api/users/" + el.dataset.sid, null, "GET").then(x =>
+        x.ok ? showProfileInWorkZone(x.data) : showError(x))));
+  });
+  $("#eus-go").onclick = load;
+  $("#eus-q").addEventListener("input", load);
+  load();
+}
+function renderAdminUes() {
+  if (!window.IS_ADMIN) return;
+  panel.innerHTML = sectionHint(T("Unidades Educativas registradas a medida que entran por /panel.","Registered UEs as users enter via /panel.")) +
+    `<button class="btn ghost sm" id="au-refresh">${T("Actualizar","Refresh")}</button><div id="au-list"></div>`;
+  const load = () => run(async () => {
+    const r = await api("/api/admin/ues", null, "GET");
+    if (!r.ok) return showError(r);
+    $("#au-list").innerHTML = (r.ues || []).map(u => `<div class="card">
+      <h3>${esc(u.ue_name || u.base)} <span class="tag info">×${u.hits}</span></h3>
+      <p style="font-family:var(--mono);font-size:11px">${esc(u.base)}<br>${T("Visto","Seen")}: ${esc(u.last_seen)}</p>
+      <button class="btn sm ghost" data-ue="${esc(u.base)}">${T("Usar esta UE","Use this UE")}</button></div>`).join("")
+      || `<div class="card"><p>${T("Sin UE registradas.","No UEs yet.")}</p></div>`;
+    $("#au-list").querySelectorAll("[data-ue]").forEach(b => b.onclick = () => {
+      localStorage.setItem("jarx_ue", b.dataset.ue);
+      toast("UE: " + b.dataset.ue, "ok");
+    });
+  });
+  $("#au-refresh").onclick = load; load();
+}
+function renderAdminUsersActivity() {
+  if (!window.IS_ADMIN) return;
+  panel.innerHTML = sectionHint(T("Usuarios con acceso y su última actividad.","Allowed users and their last activity.")) +
+    `<button class="btn ghost sm" id="uact-refresh">${T("Actualizar","Refresh")}</button><div id="uact-list"></div>`;
+  const load = () => run(async () => {
+    const r = await api("/api/admin/users-activity", null, "GET");
+    if (!r.ok) return showError(r);
+    $("#uact-list").innerHTML = `<div class="group">` + (r.activity || []).map(a => `
+      <div class="row-cell"><span class="cell-ico">U</span><span class="cell-body">
+        <span class="cell-title">${esc(a.username)} <span class="tag info">×${a.hits}</span></span>
+        <span class="cell-sub">${esc(a.last_action)} · ${esc(a.ue_base)}<br>${esc(a.last_seen)}</span>
+      </span></div>`).join("") + `</div>`;
+  });
+  $("#uact-refresh").onclick = load; load();
+}
+
 let ADMIN_TAB = "requests";
 function renderAdminRequests() {
   if (!window.IS_ADMIN) return;
@@ -1774,7 +1844,9 @@ function renderAdminRaids() {
 function renderLockdown() {
   if (!window.IS_ADMIN) return;
   const labels = {
-    students:"Mis estudiantes", users:"Users (perfiles)", target_session:"Sesión objetivo", idor:"Ver usuario", mobile:"Token móvil", upload:"Subir avatar",
+    students:"Mis estudiantes", users:"Users (perfiles)", ue_students:"Estudiantes por UE",
+    ues:"UE registradas", users_activity:"Usuarios (actividad)",
+    target_session:"Sesión objetivo", idor:"Ver usuario", mobile:"Token móvil", upload:"Subir avatar",
     oracle:"Cédula", bulk:"Enumerar", mobile_bola:"Comparar estudiantes", comms:"Bandeja",
     dece:"DECE", dece_dir:"Directorio", xss:"Texto reflejado", route_xss:"Enlace con código",
     debug:"Debug", headers:"Cabeceras", fingerprint:"Fingerprint", fp_special:"Fingerprint Special", borrar:"Borrar avatares",
@@ -2264,7 +2336,10 @@ const MODULES = {
   grades_bola: renderGradesBola,
   medical: renderMedical,
   teacher_sup: renderTeacherSup,
-  users: renderUsers,
+  ue_students: renderUeStudents,
+  admin_ues: renderAdminUes,
+  admin_users_activity: renderAdminUsersActivity,
+  admin_ues: renderAdminUes,
   admin_requests: renderAdminRequests,
   admin_allowed: renderAdminAllowed,
   admin_raids: renderAdminRaids,
@@ -2376,7 +2451,10 @@ $("#ps-go").onclick = () => run(async () => {
   $("#ps-msg").textContent = "UE: " + r.base;
   await api("/api/panel/target", {base:r.base});
   toast("Destino: " + r.base, "ok");
-  localStorage.setItem("jarx_ue_ready", "1");
+  if ($("#ps-remember").checked) {
+    localStorage.setItem("jarx_ue", r.base);
+    localStorage.setItem("jarx_ue_ready", "1");
+  }
   $("#panel-setup-mask").classList.remove("show");
   openLogin();
 }, "Resolviendo UE…");
@@ -2388,9 +2466,15 @@ $("#ps-skip").onclick = () => {
 /* ── Init ── */
 (function init() {
   applyI18n();
+  const savedUE = localStorage.getItem("jarx_ue");
+  if (savedUE) {
+    const pill = $("#target-pill");
+    if (pill) pill.textContent = savedUE + "/public";
+  }
   if (window.location.pathname === "/panel" && !localStorage.getItem("jarx_ue_ready")) {
     $("#login-mask").classList.remove("show");
     $("#panel-setup-mask").classList.add("show");
+    if (savedUE) $("#ps-url").value = savedUE;
   }
   buildMobileDrawer();
   if (window.innerWidth <= 760) {
