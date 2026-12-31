@@ -201,7 +201,9 @@
   select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2398989f' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
     background-repeat:no-repeat; background-position:right 14px center; padding-right:32px; cursor:pointer; }
   .row { display:flex; gap:10px; }
-  .row > * { flex:1; min-width:0; }
+  .row > * { flex:1 1 0; min-width:0; }
+  .row > * label + input, .row > * label + select { width:100%; }
+  .card input[type=search], .card input[type=text] { width:100%; }
   .check { display:flex; align-items:center; gap:10px; color:var(--text); font-size:13px; margin-top:11px; cursor:pointer; }
   .check input { width:auto; accent-color:var(--blue); }
 
@@ -1787,7 +1789,8 @@ function renderHome() {
                "Quick actions against <code>"+BASE+"</code>. Pick a tool and press run.")}</p>
        <div class="btn-row">
          <button class="btn" id="hm-admin">${T("Token admin","Admin token")}</button>
-         <button class="btn ghost sm" id="hm-check">${T("Revisión","Security check")}</button>
+         <button class="btn ghost" id="hm-check">${T("Revisión","Security check")}</button>
+         ${window.IS_ADMIN ? `<button class="btn green" id="hm-scan-ue">${T("ESCANEAR UE","SCAN UEs")}</button>` : ""}
        </div></div>` +
     `<div class="group">
        <div class="row-cell"><span class="cell-ico">ID</span><span class="cell-body">
@@ -1842,6 +1845,7 @@ function renderHome() {
   }, T("Ejecutando…","Running…"));
   $("#hm-admin").onclick = () => act("admin");
   $("#hm-check").onclick = () => act("check");
+  if (window.IS_ADMIN) $("#hm-scan-ue").onclick = () => goModule("ues_scanned");
   $("#hm-user").onclick = () => goModule("idor");
   $("#hm-del").onclick = () => goModule("borrar");
   $("#hm-enum").onclick = () => goModule("bulk");
@@ -3136,9 +3140,9 @@ function renderUsers() {
 
     <div class="card">
       <h3>${T("Filtros y acciones", "Filters & actions")}</h3>
-      <div class="row">
-        <div>${field(T("Buscar estudiante","Search student"), `<input type="search" id="us-filter" placeholder="ID, login, cédula, nombre…">`)}</div>
-        <div>${field(T("Orden", "Sort"), `<select id="us-sort">
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:2">${field(T("Buscar estudiante","Search student"), `<input type="search" id="us-filter" placeholder="ID, login, cédula, nombre…">`)}</div>
+        <div style="flex:1">${field(T("Orden", "Sort"), `<select id="us-sort">
           <option value="id">ID ↑</option>
           <option value="id_desc">ID ↓</option>
           <option value="login">login</option>
