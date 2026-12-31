@@ -885,6 +885,51 @@ def api_admin_ues():
     except Exception as e: return jsonify(ok=False, error=redact(str(e))), 500
 
 
+@app.route("/api/admin/ues/import", methods=["POST"])
+def api_admin_ues_import():
+    """Import scan_ues.py output into Neon. Admin-only by design."""
+    if not is_admin():
+        return jsonify(ok=False, error="Solo admin"), 403
+    try:
+        if "file" in request.files:
+            raw = request.files["file"].read()
+            content = raw.decode("utf-8-sig", errors="replace")
+        else:
+            payload = request.get_json(silent=True) or {}
+            content = str(payload.get("content") or payload.get("text") or
+                          request.get_data(as_text=True) or "")
+        if not content.strip():
+            return jsonify(ok=False, error="El archivo está vacío"), 400
+
+        imported, skipped = 0, 0
+        invalid = []
+        for line_no, line in enumerate(content.splitlines(), 1):
+            line = line.strip().lstrip("\ufeff")
+            if not line:
+                continue
+            match = re.match(
+                r"^(?P<name>.*?)\s*----\s*URL:\s*(?P<url>https?://\S+)\s+UBICACION:\s*(?P<location>.*?)\s*$",
+                line, re.IGNORECASE)
+            if not match:
+                skipped += 1
+                invalid.append(line_no)
+                continue
+            name = match.group("name").strip()
+            url = match.group("url").strip().rstrip("/")
+            location = match.group("location").strip()
+            if not re.fullmatch(r"https://[A-Za-z0-9-]+\.runacode\.com", url, re.IGNORECASE):
+                skipped += 1
+                invalid.append(line_no)
+                continue
+            jarx_db.register_ue(url, name, location)
+            imported += 1
+        total = len(jarx_db.list_ues())
+        return jsonify(ok=True, imported=imported, skipped=skipped,
+                       invalid_lines=invalid[:100], total=total)
+    except Exception as e:
+        return jsonify(ok=False, error=redact(str(e))), 500
+
+
 @app.route("/api/admin/users-activity", methods=["GET"])
 def api_admin_users_activity():
     if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403

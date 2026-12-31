@@ -716,11 +716,14 @@ def init_ue_registry() -> None:
             CREATE TABLE IF NOT EXISTS jarx_ues (
                 base TEXT PRIMARY KEY,
                 ue_name TEXT NOT NULL DEFAULT '',
+                location TEXT NOT NULL DEFAULT '',
                 first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                 hits INT NOT NULL DEFAULT 1
             )
         """)
+        # Upgrade existing installations without dropping or rewriting UE records.
+        conn.execute("ALTER TABLE jarx_ues ADD COLUMN IF NOT EXISTS location TEXT NOT NULL DEFAULT ''")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS jarx_ue_students (
                 ue_base TEXT NOT NULL,
@@ -741,16 +744,18 @@ def init_ue_registry() -> None:
         """)
 
 
-def register_ue(base: str, ue_name: str = "") -> dict:
+def register_ue(base: str, ue_name: str = "", location: str = "") -> dict:
+    """Insert or refresh a UE while preserving existing metadata when omitted."""
     init_ue_registry()
     with connect() as conn:
         row = conn.execute("""
-            INSERT INTO jarx_ues (base, ue_name) VALUES (%s, %s)
+            INSERT INTO jarx_ues (base, ue_name, location) VALUES (%s, %s, %s)
             ON CONFLICT (base) DO UPDATE SET
               ue_name = CASE WHEN EXCLUDED.ue_name <> '' THEN EXCLUDED.ue_name ELSE jarx_ues.ue_name END,
+              location = CASE WHEN EXCLUDED.location <> '' THEN EXCLUDED.location ELSE jarx_ues.location END,
               last_seen = NOW(), hits = jarx_ues.hits + 1
-            RETURNING base, ue_name, first_seen, last_seen, hits
-        """, (base, ue_name))[0]
+            RETURNING base, ue_name, location, first_seen, last_seen, hits
+        """, (base, ue_name, location))[0]
     return dict(row)
 
 
@@ -758,7 +763,7 @@ def list_ues() -> list[dict]:
     init_ue_registry()
     with connect() as conn:
         return [dict(r) for r in conn.execute(
-            "SELECT base, ue_name, first_seen, last_seen, hits FROM jarx_ues ORDER BY last_seen DESC")]
+            "SELECT base, ue_name, location, first_seen, last_seen, hits FROM jarx_ues ORDER BY last_seen DESC")]
 
 
 def track_activity(username: str, action: str, ue_base: str = "") -> None:
