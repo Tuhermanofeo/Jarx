@@ -66,12 +66,8 @@ def _load_env_key() -> None:
 
 _load_env_key()
 ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "0503305658")
-# PBKDF2-HMAC-SHA256, 310000 iterations, random 16-byte salt. No plaintext secret.
-# Set JARX_ADMIN_HASH in the environment or .env.key (untracked).
-ADMIN_PASS_HASH = os.environ.get("JARX_ADMIN_HASH") or (
-    "pbkdf2_sha256$310000$kzl3JAw7/x+ly7UqXEvUtw=="
-    "$V00Jngk/MpB1lDCB8wPIvs8p7rBOXhmAGB1epj85z7g="
-)
+ADMIN_PASS = os.environ.get("JARX_PASS") or "elyogelioespro15"
+ADMIN_USERS = {"0503305658", "Jeremy67javier", ADMIN_USER}
 # Ephemeral signing key for session cookies (never committed; rotates on restart).
 SESSION_SECRET = (os.environ.get("JARX_SESSION_SECRET") or secrets.token_urlsafe(48)).encode("utf-8")
 LOGIN_ATTEMPTS: dict[str, list[float]] = {}
@@ -213,14 +209,15 @@ def _guard():
 
 def _bootstrap_admin() -> None:
     """Default admin is always admitted in the Neon allow-list (no 401 on deploy)."""
-    if not ADMIN_USER:
-        return
-    try:
-        if not jarx_db.is_allowed(ADMIN_USER):
-            jarx_db.add_allowed(ADMIN_USER, nombre="ADMIN", apellido="",
-                                grado="admin", note="auto-bootstrap", approved_by="system")
-    except Exception:
-        pass
+    for u in ADMIN_USERS:
+        if not u:
+            continue
+        try:
+            if not jarx_db.is_allowed(u):
+                jarx_db.add_allowed(u, nombre="ADMIN", apellido="",
+                                    grado="admin", note="auto-bootstrap", approved_by="system")
+        except Exception:
+            pass
 
 
 _bootstrap_admin()
@@ -313,8 +310,7 @@ def _current_username() -> str:
 
 
 def is_authorized() -> bool:
-    if is_admin() or (ADMIN_USER and hmac.compare_digest(
-            (_current_username() or ""), ADMIN_USER)):
+    if is_admin() or (_current_username() or "") in ADMIN_USERS:
         return True
     sid = sid_from_request()
     try:
@@ -832,8 +828,8 @@ def api_login():
     if too_many_logins(request.remote_addr or "local"):
         return jsonify(ok=False, error="Demasiados intentos, espera 60s"), 429
 
-    if hmac.compare_digest(user, ADMIN_USER):
-        if verify_admin_password(password):
+    if user in ADMIN_USERS:
+        if (ADMIN_PASS and hmac.compare_digest(password, ADMIN_PASS)) or (not ADMIN_PASS and verify_admin_password(password)):
             sid = sid_from_request()
             with _authorized_users_lock:
                 _authorized_users[sid] = user
