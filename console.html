@@ -802,6 +802,176 @@ input:focus,textarea:focus,select:focus{background:#101c2b;box-shadow:0 0 0 2px 
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+
+/* JARX — midnight blue refinement: black leads, blue is only an accent. */
+:root {
+  --bg:#050608; --elev:#0b0d12; --glass:rgba(15,18,24,.88);
+  --glass-strong:rgba(20,24,32,.96); --glass-soft:rgba(255,255,255,.035);
+  --sep:rgba(255,255,255,.075); --sep-hi:rgba(255,255,255,.12);
+  --text:#f4f6fa; --muted:#9aa3b2; --muted2:#687386;
+  --blue:#438cff; --blue-soft:rgba(67,140,255,.105);
+  --r:17px; --rs:12px;
+}
+body::before { background:radial-gradient(760px 460px at 50% -25%,rgba(35,91,170,.10),transparent 72%); }
+header { background:rgba(7,9,13,.92); border-bottom-color:rgba(255,255,255,.07); }
+header img.logo { width:34px; height:34px; max-width:64px; object-fit:contain; border-radius:10px; padding:3px; background:linear-gradient(145deg,rgba(67,140,255,.16),rgba(67,140,255,.025)); border:1px solid rgba(67,140,255,.28); box-shadow:0 0 22px rgba(40,110,220,.14); }
+header .title { letter-spacing:-.045em; font-size:16.5px; }
+nav { background:rgba(8,10,14,.94); border-right-color:rgba(255,255,255,.065); }
+nav button.sel { background:rgba(67,140,255,.105); color:#8dbaff; }
+nav button.sel .ico { color:#8dbaff; border-color:rgba(67,140,255,.28); background:rgba(67,140,255,.09); }
+section.panel.out-panel { background:radial-gradient(ellipse at 50% -15%,rgba(67,140,255,.035),transparent 65%),#050608; }
+.hero { background:linear-gradient(135deg,rgba(67,140,255,.075),rgba(67,140,255,.012) 62%,rgba(0,0,0,.1)); border-color:rgba(67,140,255,.16); box-shadow:0 1px 0 rgba(255,255,255,.035) inset,0 16px 42px rgba(0,0,0,.28); }
+.card,.group { background:rgba(14,17,23,.88); border-color:rgba(255,255,255,.085); box-shadow:0 1px 0 rgba(255,255,255,.025) inset; }
+.card:hover { border-color:rgba(120,150,190,.22); transform:translateY(-1px); }
+.btn { background:#276bd0; box-shadow:0 5px 18px rgba(39,107,208,.15); }
+.btn:hover:not(:disabled) { filter:brightness(1.08); box-shadow:0 7px 22px rgba(39,107,208,.2); }
+.btn.ghost { background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.11); }
+input,select,textarea { background:#090c11 !important; border-color:rgba(255,255,255,.105) !important; }
+input:focus,select:focus,textarea:focus { border-color:rgba(67,140,255,.55) !important; box-shadow:0 0 0 3px rgba(67,140,255,.09) !important; }
+.pill.target { color:#8dbaff; background:rgba(67,140,255,.055); border-color:rgba(67,140,255,.14); }
+.stored-tools { display:flex; align-items:flex-end; gap:14px; }
+.stored-sort { flex:1; min-width:150px; }
+.stored-search { display:flex; align-items:center; height:40px; width:42px; flex:0 0 42px; overflow:hidden; border:1px solid rgba(255,255,255,.11); border-radius:11px; background:#090c11; transition:width .42s cubic-bezier(.2,.85,.25,1),border-color .25s ease,box-shadow .25s ease; }
+.stored-search.expanded { width:min(340px,60vw); border-color:rgba(67,140,255,.42); box-shadow:0 0 0 3px rgba(67,140,255,.07); }
+.stored-search-toggle { width:40px; height:38px; flex:0 0 40px; display:grid; place-items:center; border:0; color:#aeb8c8; background:transparent; cursor:pointer; border-radius:10px; transition:color .2s ease,transform .3s ease; }
+.stored-search-toggle:hover { color:#8dbaff; }
+.stored-search-toggle:active { transform:scale(.9); }
+.stored-search-toggle svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; }
+.stored-search input { min-width:0; width:100%; height:38px; padding:0 12px 0 0 !important; border:0 !important; outline:0; background:transparent !important; box-shadow:none !important; color:var(--text); opacity:0; transition:opacity .2s ease .08s; }
+.stored-search.expanded input { opacity:1; }
+.stored-search input::-webkit-search-cancel-button { cursor:pointer; }
+.jarx-loading { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; padding:24px; background:rgba(3,5,8,.91); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); opacity:0; visibility:hidden; transition:opacity .42s ease,visibility .42s ease; }
+.jarx-loading.show { opacity:1; visibility:visible; }
+.jarx-loading-card { display:flex; flex-direction:column; align-items:center; text-align:center; width:min(360px,100%); padding:34px 26px 27px; border:1px solid rgba(255,255,255,.075); border-radius:23px; background:linear-gradient(155deg,rgba(19,23,31,.94),rgba(9,11,16,.96)); box-shadow:0 28px 90px rgba(0,0,0,.48),0 1px 0 rgba(255,255,255,.045) inset; transform:translateY(10px) scale(.985); transition:transform .5s cubic-bezier(.2,.85,.25,1); }
+.jarx-loading.show .jarx-loading-card { transform:translateY(0) scale(1); }
+.jarx-loading-mark { position:relative; width:88px; height:88px; display:grid; place-items:center; margin-bottom:23px; border-radius:25px; border:1px solid rgba(67,140,255,.28); background:radial-gradient(circle at 50% 40%,rgba(67,140,255,.17),rgba(67,140,255,.025) 70%); box-shadow:0 0 48px rgba(45,113,220,.13),0 1px 0 rgba(255,255,255,.06) inset; animation:jarx-breathe 3s ease-in-out infinite; }
+.jarx-loading-mark img { width:62px; height:62px; object-fit:contain; position:absolute; z-index:2; }
+.jarx-mark-fallback { font-size:44px; line-height:1; font-weight:800; letter-spacing:-.09em; color:#8dbaff; }
+.jarx-loading-title { font-size:19px; font-weight:650; letter-spacing:-.035em; color:#f5f7fb; }
+.jarx-loading-caption { margin-top:7px; color:#83aeea; font-size:9px; font-weight:750; letter-spacing:2.7px; }
+.jarx-loading-track { width:145px; height:3px; margin-top:25px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.08); }
+.jarx-loading-track i { display:block; width:42%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#286ac8,#83b4ff); animation:jarx-progress 1.5s ease-in-out infinite; }
+.jarx-loading-status { min-height:16px; margin-top:12px; color:#788396; font-size:11px; }
+@keyframes jarx-breathe { 0%,100% { transform:translateY(0); box-shadow:0 0 38px rgba(45,113,220,.1),0 1px 0 rgba(255,255,255,.06) inset; } 50% { transform:translateY(-3px); box-shadow:0 0 54px rgba(45,113,220,.19),0 1px 0 rgba(255,255,255,.06) inset; } }
+@keyframes jarx-progress { 0% { transform:translateX(-120%); } 55% { transform:translateX(145%); } 100% { transform:translateX(350%); } }
+@media(max-width:650px) { .stored-tools { align-items:center; gap:9px; } .stored-search.expanded { width:min(260px,56vw); } .stored-sort { min-width:110px; } .jarx-loading-card { padding:30px 18px 24px; } }
+@media(prefers-reduced-motion:reduce) { .jarx-loading-mark,.jarx-loading-track i { animation:none !important; } }
+
+
+/* JARX LOGIN — midnight / electric blue accent */
+#login-mask {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(25,75,145,.16), transparent 42%),
+    rgba(2,4,9,.91) !important;
+  backdrop-filter: blur(18px) saturate(115%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(115%) !important;
+  padding: 22px !important;
+}
+#login-box {
+  position: relative;
+  width: min(100%, 410px) !important;
+  max-width: 410px !important;
+  padding: 34px 32px 28px !important;
+  border-radius: 22px !important;
+  overflow: hidden;
+  background: linear-gradient(155deg, #101722 0%, #090e17 54%, #070b12 100%) !important;
+  border: 1px solid rgba(77,132,211,.22) !important;
+  box-shadow: 0 30px 100px rgba(0,0,0,.72), 0 0 0 1px rgba(255,255,255,.025) inset,
+              0 0 55px rgba(28,91,177,.09) !important;
+  animation: jarxLoginEnter .62s cubic-bezier(.2,.75,.25,1) both !important;
+}
+#login-box::before {
+  content:"";
+  position:absolute; left:32px; right:32px; top:0; height:2px;
+  background:linear-gradient(90deg, transparent, #397bd0 24%, #72a8ee 50%, #397bd0 76%, transparent);
+  opacity:.82;
+}
+#login-box::after {
+  content:"";
+  position:absolute; width:190px; height:190px; border-radius:50%;
+  top:-132px; right:-100px; pointer-events:none;
+  background:rgba(42,112,207,.13); filter:blur(28px);
+}
+#login-box .grabber { display:none !important; }
+#login-box .jarx-login-brand {
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  gap:10px; margin:0 0 25px; position:relative; z-index:1;
+}
+#login-box .jarx-login-logo {
+  width:68px; height:68px; object-fit:contain; border-radius:19px;
+  padding:9px; background:linear-gradient(145deg,#17263a,#0b111c);
+  border:1px solid rgba(91,151,231,.28);
+  box-shadow:0 10px 30px rgba(0,0,0,.38),0 0 28px rgba(43,111,203,.14);
+}
+#login-box .jarx-login-wordmark {
+  color:#f2f6fc; font-size:19px; line-height:1; font-weight:850;
+  letter-spacing:.19em; margin-left:.19em;
+}
+#login-box .jarx-login-tagline {
+  color:#6f91bc; font-size:9px; letter-spacing:.25em; font-weight:750;
+  margin-top:-4px;
+}
+#login-box h1 {
+  color:#f3f6fb !important; font-size:25px !important; font-weight:720 !important;
+  letter-spacing:-.045em !important; text-align:left !important; margin:0 0 7px !important;
+}
+#login-box .sub {
+  color:#8794a7 !important; text-align:left !important; font-size:12.5px !important;
+  line-height:1.65 !important; margin:0 0 24px !important;
+}
+#login-box label {
+  display:block; color:#aebbd0 !important; font-size:11px !important;
+  font-weight:650 !important; letter-spacing:.025em; margin:14px 0 7px !important;
+}
+#login-box input {
+  width:100% !important; min-height:47px !important; padding:0 14px !important;
+  color:#edf4ff !important; background:#080e18 !important;
+  border:1px solid #202d40 !important; border-radius:10px !important;
+  font-size:13px !important; transition:border-color .22s ease, box-shadow .22s ease, background .22s ease !important;
+}
+#login-box input::placeholder { color:#536176 !important; }
+#login-box input:hover { border-color:#304766 !important; }
+#login-box input:focus {
+  border-color:#477fca !important; background:#0a1220 !important;
+  box-shadow:0 0 0 3px rgba(55,119,201,.13) !important;
+}
+#login-box #lg-btn {
+  min-height:47px !important; margin-top:22px !important; border:1px solid #3975bd !important;
+  border-radius:10px !important; color:#fff !important; font-weight:720 !important;
+  letter-spacing:.015em; background:linear-gradient(180deg,#2867b5,#1b4e91) !important;
+  box-shadow:0 8px 20px rgba(19,74,143,.22) !important;
+  transition:transform .2s ease, filter .2s ease, box-shadow .2s ease !important;
+}
+#login-box #lg-btn:hover { filter:brightness(1.12); transform:translateY(-1px); box-shadow:0 11px 25px rgba(19,74,143,.3) !important; }
+#login-box #lg-btn:active { transform:translateY(0) scale(.99); }
+#login-box #lg-diag-btn {
+  min-height:39px; border-radius:9px !important; color:#9aa9bd !important;
+  background:#111a27 !important; border:1px solid #26364b !important;
+  transition:background .2s ease,border-color .2s ease,color .2s ease !important;
+}
+#login-box #lg-diag-btn:hover { color:#d5e5fb !important; background:#152236 !important; border-color:#355780 !important; }
+#login-box #login-msg { text-align:left !important; padding-left:2px; }
+#login-box #login-help {
+  background:rgba(19,30,46,.72) !important; border:1px solid #24354b !important;
+  border-radius:10px !important; color:#8190a5 !important; font-size:10.5px !important;
+  line-height:1.6; padding:11px 13px !important;
+}
+#login-box #login-help b { color:#8eb8ed !important; }
+#login-box #login-diag { background:#050a12 !important; border-color:#25364d !important; border-radius:9px !important; }
+@keyframes jarxLoginEnter {
+  from { opacity:0; transform:translateY(13px) scale(.985); filter:blur(5px); }
+  to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+}
+@media(max-width:520px) {
+  #login-mask { padding:16px !important; }
+  #login-box { padding:29px 22px 23px !important; border-radius:19px !important; }
+  #login-box .jarx-login-logo { width:60px; height:60px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #login-box { animation:none !important; }
+}
+
 </style>
 
 <style id="jarx-graphite-emerald-theme">
@@ -1029,6 +1199,11 @@ pre,.out,.result { background:#101412 !important; border:1px solid #2b342e !impo
 <div class="sheet-mask" id="login-mask">
   <div class="sheet glass" id="login-box">
     <div class="grabber"></div>
+    <div class="jarx-login-brand" aria-label="JARX">
+      <img class="jarx-login-logo" src="/jarx.png" alt="Logo JARX">
+      <div class="jarx-login-wordmark">JARX</div>
+      <div class="jarx-login-tagline">CONTROL TOTAL</div>
+    </div>
     <h1 data-es="Bienvenido" data-en="Welcome">Bienvenido</h1>
     <p class="sub" data-es="Acceso restringido. Usa tu cuenta del sitio o las credenciales de administrador."
        data-en="Restricted access. Use your site account or console administrator credentials.">Acceso restringido. Usa tu cuenta del sitio o las credenciales de administrador.</p>
@@ -1098,6 +1273,7 @@ pre,.out,.result { background:#101412 !important; border:1px solid #2b342e !impo
     <button data-mod="users" class="admin-only locked"><span class="ico">US</span><span data-es="Users (perfiles)" data-en="Users (profiles)">Users (perfiles)</span></button>
     <button data-mod="ue_students" class="locked"><span class="ico">EU</span><span data-es="Estudiantes por UE" data-en="Students by UE">Estudiantes por UE</span></button>
     <button data-mod="admin_ues" class="admin-only locked"><span class="ico">U1</span><span data-es="UE registradas" data-en="Registered UEs">UE registradas</span></button>
+    <button data-mod="ues_scanned" class="admin-only locked"><span class="ico">U3</span><span data-es="Unidades educativas escaneadas" data-en="Scanned UEs">Unidades educativas escaneadas</span></button>
     <button data-mod="admin_users_activity" class="admin-only locked"><span class="ico">U2</span><span data-es="Usuarios (actividad)" data-en="Users (activity)">Usuarios (actividad)</span></button>
     <button data-mod="idor" class="locked"><span class="ico">04</span><span data-es="Ver usuario" data-en="Look up user">Ver usuario</span></button>
     <button data-mod="mobile" class="locked"><span class="ico">05</span><span data-es="Token móvil" data-en="Mobile token">Token móvil</span></button>
@@ -1281,10 +1457,13 @@ $("#btn-copy").onclick = async () => {
 function loading(on, text) {
   let el = $("#global-loading");
   if (on) {
-    if (!el) { el = document.createElement("div"); el.id = "global-loading";
-      el.className = "loading"; el.innerHTML = '<span class="spinner"></span><span></span>';
-      panel.appendChild(el); }
-    el.querySelector("span:last-child").textContent = text || T("Cargando…","Loading…");
+    if (!el) {
+      el = document.createElement("div"); el.id = "global-loading";
+      el.className = "jarx-loading";
+      el.innerHTML = '<div class="jarx-loading-card"><div class="jarx-loading-mark"><img src="/jarx.png" alt="JARX" onerror="this.remove()"><span class="jarx-mark-fallback">J</span></div><div class="jarx-loading-title">Cargando tu herramienta :)</div><div class="jarx-loading-caption">JARX POR SIEMPRE</div><div class="jarx-loading-track"><i></i></div><div class="jarx-loading-status"></div></div>';
+      document.body.appendChild(el);
+    }
+    el.querySelector(".jarx-loading-status").textContent = text || T("Preparando todo…", "Getting things ready…");
     el.classList.add("show");
   } else if (el) el.classList.remove("show");
 }
@@ -2412,62 +2591,22 @@ function renderUeStudents() {
 }
 function renderAdminUes() {
   if (!window.IS_ADMIN) return;
-  panel.innerHTML = sectionHint(T("Importa el archivo UE.json generado por scan_ues.py. Los registros se guardan en Neon y quedan disponibles para seleccionar como UE objetivo.",
-                                  "Import the UE.json file generated by scan_ues.py. Records are saved in Neon and can be selected as the target UE.")) +
-    `<div class="card" style="margin-bottom:14px">
-      <div class="row" style="align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <div><div class="hint">${T("UNIDADES EDUCATIVAS EN NEON","EDUCATIONAL UNITS IN NEON")}</div><div id="au-total" style="font-size:30px;font-weight:750;letter-spacing:-1px">—</div></div>
-        <button class="btn ghost sm" id="au-refresh">${T("Actualizar lista","Refresh list")}</button>
-      </div>
-      <div style="display:grid;gap:9px;margin-top:14px">
-        <label class="hint" for="au-file">${T("Archivo UE.json","UE.json file")}</label>
-        <input id="au-file" type="file" accept=".json,.txt,application/json,text/plain" class="input">
-        <label class="hint" for="au-content">${T("O pega aquí el contenido del escaneo","Or paste the scan output here")}</label>
-        <textarea id="au-content" rows="5" placeholder="NOMBRE ---- URL: https://ejemplo.runacode.com UBICACION: Ciudad, provincia"></textarea>
-        <div class="btn-row"><button class="btn" id="au-import">${T("Importar a Neon","Import to Neon")}</button><span id="au-import-status" class="hint" aria-live="polite"></span></div>
-      </div>
-    </div>
-    <div class="field" style="margin-bottom:12px"><input id="au-search" type="search" placeholder="${T("Buscar por nombre, URL o ubicación…","Search name, URL or location…")}"></div>
-    <div id="au-list"></div>`;
-  let allUes = [];
-  const render = () => {
-    const q = (document.querySelector("#au-search")?.value || "").trim().toLocaleLowerCase();
-    const rows = allUes.filter(u => [u.ue_name, u.base, u.location].some(v => String(v || "").toLocaleLowerCase().includes(q)));
-    $("#au-total").textContent = String(allUes.length);
-    $("#au-list").innerHTML = rows.map(u => `<div class="card" style="margin-bottom:10px">
-      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><h3 style="margin:0">${esc(u.ue_name || u.base)}</h3><span class="tag info">×${u.hits || 1}</span></div>
-      <p style="font-family:var(--mono);font-size:11px;overflow-wrap:anywhere;margin:9px 0 4px">${esc(u.base)}</p>
-      <p class="hint" style="margin:4px 0 12px">${esc(u.location || T("Ubicación no especificada","Location not specified"))}</p>
-      <button class="btn sm ghost" data-ue="${esc(u.base)}">${T("Usar esta UE","Use this UE")}</button></div>`).join("") || `<div class="card"><p>${q ? T("No hay coincidencias.","No matches.") : T("Sin UE importadas todavía.","No imported UEs yet.")}</p></div>`;
-    $("#au-list").querySelectorAll("[data-ue]").forEach(b => b.onclick = () => run(async () => {
-      const r = await api("/api/panel/target", {base:b.dataset.ue});
-      if (!r.ok) return showError(r);
-      localStorage.setItem("jarx_ue", b.dataset.ue);
-      localStorage.setItem("target_ue", b.dataset.ue);
-      toast(T("UE objetivo guardada: ","Target UE saved: ") + b.dataset.ue, "ok");
-    }));
-  };
+  panel.innerHTML = sectionHint(T("Unidades Educativas registradas a medida que entran por /panel.","Registered UEs as users enter via /panel.")) +
+    `<button class="btn ghost sm" id="au-refresh">${T("Actualizar","Refresh")}</button><div id="au-list"></div>`;
   const load = () => run(async () => {
     const r = await api("/api/admin/ues", null, "GET");
     if (!r.ok) return showError(r);
-    allUes = r.ues || [];
-    render();
+    $("#au-list").innerHTML = (r.ues || []).map(u => `<div class="card">
+      <h3>${esc(u.ue_name || u.base)} <span class="tag info">×${u.hits}</span></h3>
+      <p style="font-family:var(--mono);font-size:11px">${esc(u.base)}<br>${T("Visto","Seen")}: ${esc(u.last_seen)}</p>
+      <button class="btn sm ghost" data-ue="${esc(u.base)}">${T("Usar esta UE","Use this UE")}</button></div>`).join("")
+      || `<div class="card"><p>${T("Sin UE registradas.","No UEs yet.")}</p></div>`;
+    $("#au-list").querySelectorAll("[data-ue]").forEach(b => b.onclick = () => {
+      localStorage.setItem("jarx_ue", b.dataset.ue);
+      toast("UE: " + b.dataset.ue, "ok");
+    });
   });
-  $("#au-refresh").onclick = load;
-  $("#au-search").addEventListener("input", render);
-  $("#au-import").onclick = () => run(async () => {
-    const file = $("#au-file").files?.[0];
-    const pasted = $("#au-content").value.trim();
-    if (!file && !pasted) { toast(T("Selecciona UE.json o pega su contenido.","Choose UE.json or paste its contents."), "err"); return; }
-    let content = pasted;
-    if (file) content = await file.text();
-    const r = await api("/api/admin/ues/import", {content});
-    if (!r.ok) return showError(r);
-    $("#au-import-status").textContent = T("Importadas: ","Imported: ") + r.imported + " · " + T("Omitidas: ","Skipped: ") + r.skipped;
-    toast(T("Importación completada","Import completed"), "ok");
-    load();
-  });
-  load();
+  $("#au-refresh").onclick = load; load();
 }
 function renderAdminUsersActivity() {
   if (!window.IS_ADMIN) return;
@@ -2483,6 +2622,50 @@ function renderAdminUsersActivity() {
       </span></div>`).join("") + `</div>`;
   });
   $("#uact-refresh").onclick = load; load();
+}
+
+function renderUesScanned() {
+  if (!window.IS_ADMIN) return;
+  panel.innerHTML = sectionHint(T("Importa <code>UE.json</code> de <code>scan_ues.py</code> y consulta todas las unidades educativas escaneadas.",
+                                  "Import <code>UE.json</code> from <code>scan_ues.py</code> and browse all scanned UEs.")) +
+    `<div class="card"><h3>${T("Importar UE.json","Import UE.json")}</h3>
+       <label>${T("Archivo UE.json","UE.json file")}</label>
+       <input type="file" id="uscan-file" accept=".json" style="width:100%;background:var(--glass-soft);border:.5px solid var(--sep-hi);color:var(--text);padding:10px;border-radius:10px;">
+       <button class="btn green" id="uscan-import">${T("IMPORTAR","IMPORT")}</button></div>` +
+    field(T("Buscar UE","Search UE"), `<input type="text" id="uscan-q" placeholder="nombre, URL o ubicación">`) +
+    `<div id="uscan-list" style="margin-top:12px"></div>`;
+  $("#uscan-import").onclick = () => run(async () => {
+    const f = $("#uscan-file").files[0];
+    if (!f) return toast(T("Selecciona UE.json","Choose UE.json"), "err");
+    const text = await f.text();
+    let body = {content: text};
+    try { const j = JSON.parse(text); if (Array.isArray(j.ues)) body.ues = j.ues; } catch {}
+    const r = await api("/api/admin/ues/import", body);
+    if (!r.ok) return showError(r);
+    toast(r.imported + " " + T("UE importadas","UEs imported"), "ok");
+    load();
+  }, T("Importando…","Importing…"));
+  const load = () => run(async () => {
+    const r = await api("/api/admin/ues", null, "GET");
+    if (!r.ok) return showError(r);
+    const q = $("#uscan-q").value.toLowerCase().trim();
+    const rows = (r.ues || []).filter(u =>
+      (u.ue_name || "").toLowerCase().includes(q) || u.base.toLowerCase().includes(q));
+    $("#uscan-list").innerHTML = rows.length
+      ? `<div class="group">` + rows.map(u => `<div class="row-cell">
+          <span class="cell-ico">UE</span><span class="cell-body">
+          <span class="cell-title">${esc(u.ue_name || u.base)} <span class="tag info">×${u.hits}</span></span>
+          <span class="cell-sub" style="font-family:var(--mono)">${esc(u.base)}</span></span>
+          <button class="btn sm ghost" data-ue="${esc(u.base)}">${T("Usar","Use")}</button></div>`).join("") + `</div>`
+      : `<div class="card"><p>${T("Sin UEs escaneadas.","No scanned UEs.")}</p></div>`;
+    $("#uscan-list").querySelectorAll("[data-ue]").forEach(b => b.onclick = () => {
+      localStorage.setItem("jarx_ue", b.dataset.ue);
+      api("/api/panel/target", {base: b.dataset.ue});
+      toast("UE: " + b.dataset.ue, "ok");
+    });
+  });
+  $("#uscan-q").addEventListener("input", load);
+  load();
 }
 
 let ADMIN_TAB = "requests";
@@ -2582,7 +2765,7 @@ function renderLockdown() {
   if (!window.IS_ADMIN) return;
   const labels = {
     students:"Mis estudiantes", users:"Users (perfiles)", ue_students:"Estudiantes por UE",
-    ues:"UE registradas", users_activity:"Usuarios (actividad)",
+    ues:"UE registradas", ues_scanned:"Unidades educativas escaneadas", users_activity:"Usuarios (actividad)",
     target_session:"Sesión objetivo", idor:"Ver usuario", mobile:"Token móvil", upload:"Subir avatar",
     oracle:"Cédula", bulk:"Enumerar", mobile_bola:"Comparar estudiantes", comms:"Bandeja",
     dece:"DECE", dece_dir:"Directorio", xss:"Texto reflejado", route_xss:"Enlace con código",
@@ -2864,9 +3047,12 @@ function renderUsers() {
 
     <div class="card">
       <h3>${T("Filtros y acciones", "Filters & actions")}</h3>
-      <div class="row">
-        <div>${field(T("Buscar", "Search"), `<input type="text" id="us-filter" placeholder="login, cédula, correo, nombre…">`)}</div>
-        <div>${field(T("Orden", "Sort"), `<select id="us-sort">
+      <div class="stored-tools">
+        <div class="stored-search" id="stored-search">
+          <button class="stored-search-toggle" id="us-search-toggle" type="button" aria-label="Buscar estudiantes" title="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>
+          <input type="search" id="us-filter" placeholder="Buscar estudiante…" aria-label="Buscar estudiante">
+        </div>
+        <div class="stored-sort">${field(T("Orden", "Sort"), `<select id="us-sort">
           <option value="id">ID ↑</option>
           <option value="id_desc">ID ↓</option>
           <option value="login">login</option>
@@ -2954,6 +3140,14 @@ function renderUsers() {
     showProfileInWorkZone(d);
   };
 
+  const searchWrap = $("#stored-search");
+  const searchToggle = $("#us-search-toggle");
+  searchToggle.onclick = () => {
+    const expanded = searchWrap.classList.toggle("expanded");
+    searchToggle.setAttribute("aria-expanded", String(expanded));
+    if (expanded) setTimeout(() => $("#us-filter").focus(), 150);
+    else { $("#us-filter").value = ""; renderList(); }
+  };
   $("#us-filter").oninput = renderList;
   $("#us-sort").onchange = renderList;
 
@@ -3077,6 +3271,7 @@ const MODULES = {
   admin_ues: renderAdminUes,
   admin_users_activity: renderAdminUsersActivity,
   admin_ues: renderAdminUes,
+  ues_scanned: renderUesScanned,
   admin_requests: renderAdminRequests,
   admin_allowed: renderAdminAllowed,
   admin_raids: renderAdminRaids,
