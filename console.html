@@ -218,6 +218,19 @@
   .checklist input.danger-sw:checked + .switch { background:var(--red); }
   .checklist .cl-name { flex:1; font-size:13px; font-weight:500; }
   .checklist .cl-sub { display:block; color:var(--muted2); font-size:10.5px; margin-top:1px; }
+  body.neon-red { --blue:#ff5e6c; --blue-soft:rgba(255,94,108,.14);
+    --green:#ff7a85; --green-soft:rgba(255,122,133,.14);
+    --teal:#ff8a95; --amber:#ff6b78; --purple:#ff4d5e; }
+  body.neon-red::before {
+    background:radial-gradient(900px 520px at 12% -10%,rgba(255,69,88,.12),transparent 70%),
+      radial-gradient(700px 480px at 92% 105%,rgba(255,94,108,.09),transparent 70%);
+  }
+  body.neon-red .sheet-mask { background:rgba(0,0,0,.94); }
+  body.neon-red header { border-bottom-color:rgba(255,94,108,.25); }
+  body.neon-red .pill.on, body.neon-red .pill.admin {
+    color:#ff7a85; border-color:rgba(255,94,108,.35); background:rgba(255,94,108,.12); }
+  body.neon-red .pill.on .dot, body.neon-red .pill.admin .dot {
+    background:#ff4d5e; box-shadow:0 0 10px rgba(255,77,94,.8); }
 
   .loading { display:none; align-items:center; justify-content:center; gap:9px;
     padding:9px 13px; margin-top:11px; border-radius:10px;
@@ -397,6 +410,7 @@
   <div class="title">JARX <small>Control Total</small></div>
   <span class="pill target">nuevoshorizontes.runacode.com/public</span>
   <div class="spacer"></div>
+  <button class="btn-top" id="btn-neon" title="Neon rojo">NEON</button>
   <button class="btn-top" id="btn-lang">ES / EN</button>
   <div class="pill" id="status-pill"><span class="dot"></span><span id="st-txt">Sin sesión</span></div>
   <button class="btn-top" id="btn-logout" disabled>Salir</button>
@@ -552,6 +566,40 @@
   <button data-tab="more"><span class="g">==</span><span>Menú</span></button>
 </div>
 
+<div id="panel-setup-mask" class="sheet-mask" style="background:#000;z-index:750">
+  <div class="sheet glass" style="max-width:480px;background:#000;border-color:rgba(255,255,255,.14)">
+    <div class="grabber"></div>
+    <h1 style="font-size:18px">inserta la url de el runachay de tu Unidad Educativa!</h1>
+    <p class="sub">Solo se aceptan enlaces <code>https://xxxxxxxx.runacode.com</code>. También puedes entrar con tu cédula: se consulta <code>https://runachay.runacode.com/public/</code> y te redirige al path de tu UE.</p>
+    <label>Modo</label>
+    <select id="ps-mode">
+      <option value="url">URL de la Unidad Educativa</option>
+      <option value="cedula">Cédula (resolver UE)</option>
+    </select>
+    <div id="ps-url-box">
+      <label>URL</label>
+      <input type="text" id="ps-url" placeholder="https://nuevoshorizontes.runacode.com">
+    </div>
+    <div id="ps-ced-box" style="display:none">
+      <label>Cédula</label>
+      <input type="text" id="ps-ced" placeholder="10 dígitos">
+    </div>
+    <button class="btn" id="ps-go">CONTINUAR</button>
+    <div class="hint" id="ps-msg" style="margin-top:10px"></div>
+    <button class="btn ghost sm" id="ps-skip" style="width:100%;margin-top:12px">Usar destino actual</button>
+  </div>
+</div>
+
+<div id="profile-mask" class="sheet-mask" style="background:#000;z-index:700">
+  <div class="sheet" id="profile-box" style="max-width:620px;background:#000;border-color:rgba(255,255,255,.14);box-shadow:none">
+    <div class="grabber"></div>
+    <div id="profile-content"></div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn ghost sm" id="profile-close">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <div id="mobile-drawer">
   <div class="sheet glass">
     <div class="grabber"></div>
@@ -585,6 +633,12 @@ function applyI18n() {
     panel.innerHTML = ""; MODULES[active.dataset.mod]();
   }
 }
+if (localStorage.getItem("jarx_neon") === "red") document.body.classList.add("neon-red");
+$("#btn-neon").onclick = () => {
+  const on = document.body.classList.toggle("neon-red");
+  localStorage.setItem("jarx_neon", on ? "red" : "off");
+  toast(on ? "Neon rojo ON" : "Neon rojo OFF", "info");
+};
 $("#btn-lang").onclick = () => {
   window.LANG = window.LANG === "es" ? "en" : "es";
   localStorage.setItem("jarx_lang", window.LANG); applyI18n();
@@ -999,23 +1053,20 @@ function renderUsers() {
   }, T("Escaneando y guardando…","Scanning & saving…"));
   load();
 }
-function showProfileInWorkZone(d, back) {
-  title.textContent = T("Perfil","Profile") + " #" + d.id;
-  panel.innerHTML =
-    `<div class="btn-row" style="margin:0 0 12px">
-       <button class="btn ghost sm" id="pf-back">← ${T("Volver","Back")}</button>
-       <button class="btn green sm" id="pf-save">${T("Guardar en almacén","Save to store")}</button>
-     </div>` +
-    profileCardHTML(d, d.id) +
-    `<div class="card"><h3>${T("Ficha completa","Full record")} <span class="tag info">${Object.keys(d).length} ${T("campos","fields")}</span></h3>
-       <pre class="out" style="height:auto;max-height:440px">${esc(pretty(d, 30000))}</pre></div>`;
-  $("#pf-back").onclick = () => (back || (() => goModule("users")))();
-  $("#pf-save").onclick = () => {
-    UsersStore.put(d, "manual-" + Date.now().toString(36));
-    UsersStore.save();
-    toast(T("Guardado #","Saved #") + d.id, "ok");
-  };
+function cleanLastName(s) {
+  return String(s || "").replace(/\s*RUNACHAY\s*/gi, " ").replace(/\s{2,}/g, " ").trim();
 }
+function showProfileInWorkZone(d) {
+  const clean = Object.assign({}, d, { apellidosusu: cleanLastName(d.apellidosusu) });
+  $("#profile-content").innerHTML = profileCardHTML(clean, d.id) +
+    `<div class="card"><h3>${T("Ficha completa","Full record")} <span class="tag info">${Object.keys(d).length} ${T("campos","fields")}</span></h3>
+       <pre class="out" style="height:auto;max-height:260px">${esc(pretty(d, 30000))}</pre></div>`;
+  $("#profile-mask").classList.add("show");
+}
+$("#profile-close").onclick = () => $("#profile-mask").classList.remove("show");
+$("#profile-mask").onclick = e => {
+  if (e.target.id === "profile-mask") $("#profile-mask").classList.remove("show");
+};
 function profileCardHTML(d, id) {
   const age = calcAge(d.fecha_nacimientousu);
   const photo = d.path ? (String(d.path).startsWith("http") ? d.path : BASE + "/" + String(d.path).replace(/^\/+/, "")) : "/default.jpg";
@@ -1050,14 +1101,7 @@ function renderUserProfile(uid) {
     if (!r.ok) return showError(r);
     const d = r.data || {};
     const age = calcAge(d.fecha_nacimientousu);
-    title.textContent = T("Perfil","Profile") + " #" + r.id;
-    panel.innerHTML =
-      `<div class="btn-row" style="margin:0 0 14px"><button class="btn ghost sm" id="up-back">← ${T("Volver a Users","Back to Users")}</button></div>` +
-      profileCardHTML(d, r.id) +
-      `<div class="card"><h3>${T("Ficha completa","Full record")} <span class="tag info">${Object.keys(d).length} ${T("campos","fields")}</span></h3>
-         <pre class="out" style="height:auto;max-height:460px">${esc(pretty(d, 30000))}</pre></div>` +
-      `<div class="hint" style="margin-top:10px">${T("Escaneado","Scanned")}: ${esc(r.scanned_at)} · ×${r.scan_count}</div>`;
-    $("#up-back").onclick = () => goModule("users");
+    showProfileInWorkZone(d);
   }, T("Cargando perfil…","Loading profile…"));
 }
 
@@ -2098,7 +2142,7 @@ function renderUsers() {
     const u = UsersStore.get(id);
     if (!u) return;
     const d = u._raw || u;
-    showProfileInWorkZone(d, () => goModule("users"));
+    showProfileInWorkZone(d);
   };
 
   $("#us-filter").oninput = renderList;
@@ -2310,9 +2354,44 @@ $("#btn-out-close").onclick = () => {
   $("#btn-output").textContent = T("Salida","Output");
 };
 
+/* ── /panel UE setup ── */
+const psMode = $("#ps-mode");
+psMode.onchange = () => {
+  $("#ps-url-box").style.display = psMode.value === "url" ? "" : "none";
+  $("#ps-ced-box").style.display = psMode.value === "cedula" ? "" : "none";
+  $("#ps-msg").textContent = "";
+};
+function openLogin() { window.DENIED = false; applyAuthUI(); $("#lg-user").focus(); }
+$("#ps-go").onclick = () => run(async () => {
+  const body = psMode.value === "url"
+    ? {mode:"url", url:$("#ps-url").value.trim()}
+    : {mode:"cedula", cedula:$("#ps-ced").value.trim()};
+  const r = await api("/api/panel/resolve", body);
+  if (!r.ok || !r.base) {
+    $("#ps-msg").style.color = "var(--red)";
+    $("#ps-msg").textContent = r.error || "No se pudo resolver";
+    return;
+  }
+  $("#ps-msg").style.color = "var(--green)";
+  $("#ps-msg").textContent = "UE: " + r.base;
+  await api("/api/panel/target", {base:r.base});
+  toast("Destino: " + r.base, "ok");
+  localStorage.setItem("jarx_ue_ready", "1");
+  $("#panel-setup-mask").classList.remove("show");
+  openLogin();
+}, "Resolviendo UE…");
+$("#ps-skip").onclick = () => {
+  localStorage.setItem("jarx_ue_ready", "1");
+  $("#panel-setup-mask").classList.remove("show");
+};
+
 /* ── Init ── */
 (function init() {
   applyI18n();
+  if (window.location.pathname === "/panel" && !localStorage.getItem("jarx_ue_ready")) {
+    $("#login-mask").classList.remove("show");
+    $("#panel-setup-mask").classList.add("show");
+  }
   buildMobileDrawer();
   if (window.innerWidth <= 760) {
     const bo = $("#btn-output");

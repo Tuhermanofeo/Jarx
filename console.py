@@ -238,7 +238,8 @@ def protect_api_routes():
     """Require a validated session before any API can read or mutate data."""
     if not request.path.startswith("/api/"):
         return None
-    if request.path in ("/api/login", "/api/login/diagnose", "/api/access/request", "/api/status"):
+    if request.path in ("/api/login", "/api/login/diagnose", "/api/access/request",
+                        "/api/status", "/api/panel/resolve", "/api/panel/target"):
         return None
     if is_admin() or is_authorized():
         return check_origin()
@@ -778,6 +779,58 @@ def index():
     return send_from_directory(HERE, "console.html")
 
 
+@app.route("/panel")
+def panel_route():
+    return send_from_directory(HERE, "console.html")
+
+
+@app.route("/api/panel/resolve", methods=["POST"])
+def api_panel_resolve():
+    """Resolve the target UE: direct https://xxxx.runacode.com or cédula via runachay.runacode.com/public/."""
+    b = request.get_json(force=True)
+    mode = b.get("mode", "url")
+    if mode == "url":
+        url = str(b.get("url") or "").strip().rstrip("/")
+        m = re.fullmatch(r"https://([A-Za-z0-9-]+)\.runacode\.com(?:/public)?", url)
+        if not m:
+            return jsonify(ok=False, error="Formato inválido: https://xxxx.runacode.com"), 400
+        base = f"https://{m.group(1)}.runacode.com"
+        probe = proxy("GET", f"{base}/public/login", sess=_anon_session())
+        return jsonify(ok=True, mode="url", base=base, public=base + "/public",
+                       mobile=base + "/runapimovil/public",
+                       probe_status=probe.get("status"),
+                       has_csrf=bool(scrape_csrf(probe.get("text", ""))))
+    ced = re.sub(r"\D", "", str(b.get("cedula") or ""))
+    if not ced:
+        return jsonify(ok=False, error="Cédula requerida"), 400
+    entry = "https://runachay.runacode.com/public/"
+    s = _anon_session()
+    try:
+        r0 = s.get(entry, timeout=15, verify=False, allow_redirects=False)
+        csrf = scrape_csrf(r0.text)
+        form = {"_token": csrf or "", "cedula": ced}
+        for ep in (entry, entry + "login", entry + "buscarunidadeducativa"):
+            try:
+                r = s.post(ep, data=form, headers={"Referer": entry},
+                           timeout=15, verify=False, allow_redirects=False)
+                loc = r.headers.get("Location", "")
+                m = re.search(r"https?://([A-Za-z0-9-]+)\.runacode\.com",
+                              loc + " " + (r.text or "")[:4000])
+                if m and m.group(1) not in ("runachay", "nuevoshorizontes"):
+                    base = f"https://{m.group(1)}.runacode.com"
+                    return jsonify(ok=True, mode="cedula", base=base,
+                                   public=base + "/public", mobile=base + "/runapimovil/public",
+                                   location=loc, source=ep)
+                if loc and "runacode.com" in loc:
+                    return jsonify(ok=True, mode="cedula", location=loc,
+                                   base="", note="Redirección recibida; revisa la URL")
+            except Exception:
+                continue
+    except Exception as e:
+        return jsonify(ok=False, error=redact(str(e))), 502
+    return jsonify(ok=False, error="No se pudo resolver la UE con esa cédula"), 404
+
+
 @app.route("/healthz", methods=["GET"])
 def healthz():
     return jsonify(ok=True)
@@ -800,6 +853,28 @@ def jarx_logo():
         except Exception:
             return ("", 404)
     return send_from_directory(HERE, "jarx.png", mimetype="image/png")
+
+
+@app.route("/api/panel/target", methods=["GET", "POST"])
+def api_panel_target():
+    if request.method == "POST":
+        if not is_admin():
+            return jsonify(ok=False, error="Solo administrador"), 403
+        base = str(request.get_json(force=True).get("base") or "").strip().rstrip("/")
+        if not re.fullmatch(r"https://[A-Za-z0-9-]+\.runacode\.com", base):
+            return jsonify(ok=False, error="URL inválida"), 400
+        try:
+            jarx_db.set_setting("target_ue", base)
+        except Exception:
+            pass
+    base = ""
+    try:
+        base = jarx_db.get_setting("target_ue", "") or ""
+    except Exception:
+        pass
+    return jsonify(ok=True, base=base or TARGET,
+                   public=(base or TARGET) + "/public",
+                   mobile=(base or TARGET) + "/runapimovil/public")
 
 
 @app.route("/api/status", methods=["GET"])
