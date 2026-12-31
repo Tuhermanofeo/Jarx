@@ -177,6 +177,10 @@
   .btn.ghost:hover:not(:disabled) { background:rgba(255,255,255,.1); }
   .btn.sm { padding:8px 12px; font-size:12px; border-radius:9px; margin-top:0; }
   .btn-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:11px; }
+  .btn-row > .btn { flex:1 1 0; min-width:0; margin-top:0; }
+  .btn { min-height:42px; padding:10px 16px; white-space:nowrap; }
+  .btn.sm { min-height:36px; padding:8px 12px; }
+  .card .btn, .hero .btn, .util-hero .btn { margin-top:12px; }
 
   label { display:block; color:var(--muted); font-size:12px; font-weight:600; margin:14px 0 6px; }
   label:first-of-type { margin-top:0; }
@@ -2634,8 +2638,20 @@ function renderUeStudents() {
 function renderAdminUes() {
   if (!window.IS_ADMIN) return;
   panel.innerHTML = `<div class="admin-banner"><span>ADMIN · REGISTRO</span><span class="ab-line"></span><span>UE</span></div>` +
-    sectionHint(T("Unidades Educativas registradas a medida que entran por /panel.","Registered UEs as users enter via /panel.")) +
-    `<button class="btn ghost sm" id="au-refresh">${T("Actualizar","Refresh")}</button><div id="au-list"></div>`;
+    sectionHint(T("Unidades Educativas registradas a medida que entran por /panel. Escanea nuevas UEs con el botón de abajo.",
+                  "Registered UEs as users enter via /panel. Scan new UEs with the button below.")) +
+    `<div class="btn-row"><button class="btn green" id="au-scan">${T("ESCANEAR UE","SCAN UEs")}</button>
+     <button class="btn ghost" id="au-refresh">${T("Actualizar","Refresh")}</button></div>` +
+    `<div id="au-scan-box"></div><div id="au-list"></div>`;
+  $("#au-scan").onclick = () => run(async () => {
+    const r = await api("/api/admin/ues/scan", {start:1, end:5000, workers:12});
+    $("#au-scan-box").innerHTML = r.ok
+      ? `<div class="card" style="border-color:rgba(48,209,88,.4)"><h3>${T("Escaneo completo","Scan complete")}</h3>
+         <p>${r.imported || 0} ${T("UE registradas en Neon","UEs registered in Neon")}</p></div>`
+      : `<div class="card" style="border-color:rgba(255,69,58,.4)"><p>${esc(r.error || "Error")}</p></div>`;
+    if (r.ok) toast((r.imported || 0) + " " + T("UEs","UEs"), "ok");
+    load();
+  }, T("Escaneando UEs…","Scanning UEs…"));
   const load = () => run(async () => {
     const r = await api("/api/admin/ues", null, "GET");
     if (!r.ok) return showError(r);
