@@ -209,6 +209,21 @@ def _guard():
     return check_origin()
 
 
+def _bootstrap_admin() -> None:
+    """Default admin is always admitted in the Neon allow-list (no 401 on deploy)."""
+    if not ADMIN_USER:
+        return
+    try:
+        if not jarx_db.is_allowed(ADMIN_USER):
+            jarx_db.add_allowed(ADMIN_USER, nombre="ADMIN", apellido="",
+                                grado="admin", note="auto-bootstrap", approved_by="system")
+    except Exception:
+        pass
+
+
+_bootstrap_admin()
+
+
 @app.after_request
 def _security_headers(resp):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -296,6 +311,9 @@ def _current_username() -> str:
 
 
 def is_authorized() -> bool:
+    if is_admin() or (ADMIN_USER and hmac.compare_digest(
+            (_current_username() or ""), ADMIN_USER)):
+        return True
     sid = sid_from_request()
     try:
         if jarx_db.is_allowed(sid):
@@ -814,8 +832,15 @@ def api_login():
 
     if hmac.compare_digest(user, ADMIN_USER):
         if verify_admin_password(password):
-            resp = jsonify(ok=True, admin=True, working_field="username")
+            sid = sid_from_request()
+            with _authorized_users_lock:
+                _authorized_users[sid] = user
+            # Try to bind the target web session using the same credentials.
+            do_target_login(user, password, sid)
+            resp = jsonify(ok=True, admin=True, working_field="username",
+                           cookies=list(get_session(sid).cookies.get_dict().keys()))
             set_signed_cookie(resp, "rc_admin", "1")
+            set_signed_cookie(resp, "rc_sid", sid)
             audit("login", f"admin:{user}", "warn")
             return resp
         audit("login_failed", f"admin:{user}", "warn")

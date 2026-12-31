@@ -704,7 +704,10 @@ $("#lg-btn").onclick = () => run(async () => {
   const r = await api("/api/login", {user:u, password:p}); btn.disabled = false;
   if (r.ok) {
     window.RC_USER = u; window.RC_PASS = p; window.RC_UFIELD = r.working_field || "username";
-    window.IS_ADMIN = !!r.admin; msgBox.textContent = ""; $("#lg-pass").value = "";
+    window.IS_ADMIN = !!r.admin;
+    if (!window.IS_ADMIN && r.cookies && r.cookies.includes("runacode_session"))
+      toast(T("Sesión del sitio vinculada","Target session bound"),"ok");
+    msgBox.textContent = ""; $("#lg-pass").value = "";
     applyAuthUI(); clearLog();
     if (window.IS_ADMIN) log("[+] " + T("Sesión ADMIN activa","ADMIN session active"), "ok");
     else log("[+] " + T("Bienvenido, ","Welcome, ") + u, "ok");
