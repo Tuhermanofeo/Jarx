@@ -171,6 +171,7 @@ LOCKABLE = [
     "debug", "headers", "whoops", "cambiadatos", "voting", "borrar", "name",
     "mass_assign", "ssrf", "cors", "redirect", "racer",
     "anon_cedula", "msg_detail", "tasks_bola", "grades_bola", "medical", "teacher_sup",
+    "users",
 ]
 
 ADMIN_SETTINGS = {
@@ -198,6 +199,21 @@ BROWSER_HEADERS = {
 }
 
 app = Flask(__name__, static_folder=None)
+
+
+@app.before_request
+def _guard():
+    return check_origin()
+
+
+@app.after_request
+def _security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    resp.headers.setdefault("Cache-Control", "no-store")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return resp
 
 
 @app.before_request
@@ -789,6 +805,8 @@ def api_login():
     password = b.get("password") or ""
     if not user or not password:
         return jsonify(ok=False, error="Faltan credenciales"), 400
+    if too_many_logins(request.remote_addr or "local"):
+        return jsonify(ok=False, error="Demasiados intentos, espera 60s"), 429
 
     if hmac.compare_digest(user, ADMIN_USER):
         if verify_admin_password(password):
@@ -1679,8 +1697,8 @@ def api_probe_ssrf():
         return err
     b = request.get_json(force=True)
     url = (b.get("url") or "").strip()
-    if not url:
-        return jsonify(ok=False, error="Falta URL"), 400
+    if not url or not safe_url_guard(url):
+        return jsonify(ok=False, error="URL no permitida"), 400
     sess = get_session(sid_from_request())
     r = proxy("GET", url, sess=sess, headers=BROWSER_HEADERS, timeout=8)
     if not r.get("ok"):
@@ -1758,6 +1776,74 @@ def api_probe_racer():
                    statuses=statuses,
                    ok_count=ok_count,
                    race_success=ok_count > 1)
+
+
+# ---------------------------------------------------------------- Users vault
+@app.route("/api/users", methods=["GET"])
+def api_users_list():
+    err = check_locked("users")
+    if err: return err
+    q = request.args.get("q", "")
+    try:
+        limit = max(1, min(int(request.args.get("limit", 500)), 2000))
+    except ValueError:
+        limit = 500
+    try:
+        return jsonify(ok=True, total=jarx_db.users_count(),
+                       users=jarx_db.list_users(q, limit))
+    except Exception as e:
+        return jsonify(ok=False, error=redact(str(e))), 500
+
+
+@app.route("/api/users/<int:uid>", methods=["GET"])
+def api_users_profile(uid: int):
+    err = check_locked("users")
+    if err: return err
+    try:
+        rec = jarx_db.get_user(uid)
+        if not rec:
+            return jsonify(ok=False, error="Usuario no escaneado"), 404
+        return jsonify(ok=True, **rec)
+    except Exception as e:
+        return jsonify(ok=False, error=redact(str(e))), 500
+
+
+@app.route("/api/users/scan", methods=["POST"])
+def api_users_scan():
+    """Scan /public/buscarusuario/{id} for one ID or a range and store every field."""
+    _b = request.get_json(force=True)
+    err = check_raids("users", "raid_enum") if (_b.get("end") and int(_b["end"]) > int(_b.get("start", _b.get("id", 1)))) \
+        else check_locked("users")
+    if err: return err
+    b = request.get_json(force=True)
+    start = b.get("start", b.get("id"))
+    end = b.get("end", start)
+    try:
+        start, end = int(start), int(end)
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="ID inválido"), 400
+    if start < 1 or end < start or end - start > 2000:
+        return jsonify(ok=False, error="Rango inválido (máx 2000 IDs)"), 400
+    sess = get_session(sid_from_request())
+    saved, failed, samples = 0, 0, []
+    for uid in range(start, end + 1):
+        r = proxy("GET", f"{TARGET}/public/buscarusuario/{uid}", sess=sess,
+                  headers={"User-Agent": UA, "Accept": "application/json"})
+        rec = _json_or_text(r.get("text", "")) if r.get("ok") else None
+        if isinstance(rec, dict) and rec.get("id") is not None:
+            try:
+                jarx_db.save_user(int(rec["id"]), rec)
+                saved += 1
+                if len(samples) < 5:
+                    samples.append({"id": rec["id"], "login": rec.get("login"),
+                                    "fields": len(rec), "has_token": bool(rec.get("token"))})
+                continue
+            except Exception:
+                pass
+        failed += 1
+    audit("users_scan", f"{start}-{end} saved={saved} failed={failed}", "info")
+    return jsonify(ok=True, range=[start, end], saved=saved, failed=failed,
+                   total=jarx_db.users_count(), samples=samples)
 
 
 # ---------------------------------------------------------------- 2026-12-29 findings (§3.14-§3.23)

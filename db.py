@@ -230,6 +230,7 @@ class Connection:
     def _collect(self) -> list[dict]:
         rows: list[dict] = []
         cols: list[str] = []
+        col_types: list[int] = []
         error = None
         while True:
             kind, payload = self._read_msg()
@@ -237,9 +238,13 @@ class Connection:
                 count = struct.unpack("!H", payload[:2])[0]
                 pos = 2
                 cols = []
+                col_types = []
                 for _ in range(count):
                     end = payload.index(b"\x00", pos)
                     cols.append(payload[pos:end].decode())
+                    type_oid = struct.unpack("!I",
+                        payload[end + 1 + 6:end + 1 + 10])[0]
+                    col_types.append(type_oid)
                     pos = end + 1 + 18
             elif kind == b"D":
                 count = struct.unpack("!H", payload[:2])[0]
@@ -253,7 +258,8 @@ class Connection:
                     else:
                         raw = payload[pos:pos + ln]
                         pos += ln
-                        row[cols[i]] = self._decode(raw, cols[i])
+                        row[cols[i]] = self._decode(raw, cols[i],
+                                                    col_types[i] if i < len(col_types) else 25)
                 rows.append(row)
             elif kind == b"E":
                 error = self._error_text(payload)
@@ -270,21 +276,16 @@ class Connection:
         return rows
 
     @staticmethod
-    def _decode(raw: bytes, col: str):
-        if col in ("created_at", "decided_at", "ts") or "timestamp" in col:
+    def _decode(raw: bytes, col: str, type_oid: int = 25):
+        # 114 = json, 3802 = jsonb, 16 = bool; TEXT (25) stays a plain string.
+        if type_oid in (114, 3802):
             try:
-                return raw.decode()
+                return json.loads(raw.decode())
             except Exception:
-                return raw.hex()
-        text = raw.decode(errors="replace")
-        if text.startswith("{") or text.startswith("["):
-            try:
-                return json.loads(text)
-            except Exception:
-                pass
-        if text in ("t", "f") and col in ("admin",):
-            return text == "t"
-        return text
+                return raw.decode(errors="replace")
+        if type_oid == 16:
+            return raw == b"t"
+        return raw.decode(errors="replace")
 
     def close(self):
         try:
@@ -610,6 +611,101 @@ def students_for(sid: str) -> list[int]:
     except Exception:
         pass
     return []
+
+
+# ---------------------------------------------------------------- Users vault (§1 / /buscarusuario)
+def init_users_vault() -> None:
+    init_db()
+    with connect() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS jarx_users (
+                id BIGINT PRIMARY KEY,
+                data TEXT NOT NULL,
+                scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                scan_count INT NOT NULL DEFAULT 1
+            )
+        """)
+
+
+def save_user(uid: int, data: dict) -> dict:
+    init_users_vault()
+    payload = json.dumps(data, ensure_ascii=True, default=str)
+    with connect() as conn:
+        row = conn.execute("""
+            INSERT INTO jarx_users (id, data) VALUES (%s, %s)
+            ON CONFLICT (id) DO UPDATE SET
+              data = EXCLUDED.data, scanned_at = NOW(),
+              scan_count = jarx_users.scan_count + 1
+            RETURNING id, scanned_at, scan_count
+        """, (int(uid), payload))[0]
+    return {"id": int(uid), "fields": len(data), "scanned_at": row["scanned_at"],
+            "scan_count": row["scan_count"]}
+
+
+def save_users_bulk(records: list[dict]) -> int:
+    init_users_vault()
+    n = 0
+    for rec in records:
+        try:
+            uid = int(rec.get("id"))
+        except (TypeError, ValueError):
+            continue
+        save_user(uid, rec)
+        n += 1
+    return n
+
+
+def get_user(uid: int) -> dict | None:
+    init_users_vault()
+    with connect() as conn:
+        rows = conn.execute("SELECT data, scanned_at, scan_count FROM jarx_users WHERE id = %s",
+                            (int(uid),))
+    if not rows:
+        return None
+    try:
+        data = json.loads(rows[0]["data"])
+    except Exception:
+        data = {}
+    return {"id": int(uid), "data": data, "scanned_at": rows[0]["scanned_at"],
+            "scan_count": rows[0]["scan_count"]}
+
+
+def list_users(search: str = "", limit: int = 500) -> list[dict]:
+    init_users_vault()
+    q = (search or "").strip()
+    with connect() as conn:
+        if q:
+            rows = conn.execute(
+                "SELECT id, data, scanned_at, scan_count FROM jarx_users "
+                "WHERE CAST(id AS TEXT) = %s OR data ILIKE %s "
+                "ORDER BY id LIMIT %s", (q, f"%{q}%", int(limit)))
+        else:
+            rows = conn.execute(
+                "SELECT id, data, scanned_at, scan_count FROM jarx_users "
+                "ORDER BY id LIMIT %s", (int(limit),))
+    out = []
+    for r in rows:
+        try:
+            d = json.loads(r["data"])
+        except Exception:
+            d = {}
+        out.append({
+            "id": r["id"], "login": d.get("login"),
+            "nombre": d.get("nombresusu"), "apellido": d.get("apellidosusu"),
+            "cedula": d.get("cedulausu"), "tipo": d.get("id_tipo_usuario"),
+            "perfil": d.get("idperfil"), "email": d.get("emailusu"),
+            "telefono": d.get("telefonousu"), "estado": d.get("estado"),
+            "has_token": bool(d.get("token")), "fields": len(d),
+            "scanned_at": r["scanned_at"], "scan_count": r["scan_count"],
+        })
+    return out
+
+
+def users_count() -> int:
+    init_users_vault()
+    with connect() as conn:
+        rows = conn.execute("SELECT COUNT(*) AS n FROM jarx_users")
+    return int(rows[0]["n"]) if rows else 0
 
 
 def list_events(limit: int = 200) -> list[dict]:
