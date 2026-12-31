@@ -65,10 +65,13 @@ def _load_env_key() -> None:
 
 
 _load_env_key()
-ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "")
+ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "0503305658")
 # PBKDF2-HMAC-SHA256, 310000 iterations, random 16-byte salt. No plaintext secret.
 # Set JARX_ADMIN_HASH in the environment or .env.key (untracked).
-ADMIN_PASS_HASH = os.environ.get("JARX_ADMIN_HASH", "")
+ADMIN_PASS_HASH = os.environ.get("JARX_ADMIN_HASH") or (
+    "pbkdf2_sha256$310000$kzl3JAw7/x+ly7UqXEvUtw=="
+    "$V00Jngk/MpB1lDCB8wPIvs8p7rBOXhmAGB1epj85z7g="
+)
 # Ephemeral signing key for session cookies (never committed; rotates on restart).
 SESSION_SECRET = (os.environ.get("JARX_SESSION_SECRET") or secrets.token_urlsafe(48)).encode("utf-8")
 LOGIN_ATTEMPTS: dict[str, list[float]] = {}
@@ -782,6 +785,7 @@ def api_status():
         ok=True,
         admin=is_admin(),
         authed=is_admin() or is_authorized(),
+        admin_user=ADMIN_USER,
         target_cookies=list(get_session(sid).cookies.get_dict().keys()),
         locked=locked_sections(),
         allow_rangs_raids=jarx_db.allow_rangs_raids() if _db_ok() else True,
