@@ -65,7 +65,7 @@ def _load_env_key() -> None:
 
 
 _load_env_key()
-ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "admin")
+ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "0503305658")
 # PBKDF2-HMAC-SHA256, 310000 iterations, random 16-byte salt. No plaintext secret.
 # Set JARX_ADMIN_HASH in the environment or .env.key (untracked).
 ADMIN_PASS_HASH = os.environ.get("JARX_ADMIN_HASH", "")
@@ -1781,8 +1781,8 @@ def api_probe_racer():
 # ---------------------------------------------------------------- Users vault
 @app.route("/api/users", methods=["GET"])
 def api_users_list():
-    err = check_locked("users")
-    if err: return err
+    if not is_admin():
+        return jsonify(ok=False, error="Solo administrador", denied=True), 403
     q = request.args.get("q", "")
     try:
         limit = max(1, min(int(request.args.get("limit", 500)), 2000))
@@ -1797,8 +1797,8 @@ def api_users_list():
 
 @app.route("/api/users/<int:uid>", methods=["GET"])
 def api_users_profile(uid: int):
-    err = check_locked("users")
-    if err: return err
+    if not is_admin():
+        return jsonify(ok=False, error="Solo administrador", denied=True), 403
     try:
         rec = jarx_db.get_user(uid)
         if not rec:
@@ -1811,10 +1811,8 @@ def api_users_profile(uid: int):
 @app.route("/api/users/scan", methods=["POST"])
 def api_users_scan():
     """Scan /public/buscarusuario/{id} for one ID or a range and store every field."""
-    _b = request.get_json(force=True)
-    err = check_raids("users", "raid_enum") if (_b.get("end") and int(_b["end"]) > int(_b.get("start", _b.get("id", 1)))) \
-        else check_locked("users")
-    if err: return err
+    if not is_admin():
+        return jsonify(ok=False, error="Solo administrador puede escanear", denied=True), 403
     b = request.get_json(force=True)
     start = b.get("start", b.get("id"))
     end = b.get("end", start)

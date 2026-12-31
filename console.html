@@ -296,6 +296,36 @@
 
   ::-webkit-scrollbar { width:7px; height:7px; }
   ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.14); border-radius:99px; border:2px solid transparent; background-clip:padding-box; }
+  /* ── profile card (avatar + info list) ── */
+  .pf-card {
+    display:flex; align-items:flex-start; gap:22px; padding:22px;
+    background:rgba(255,255,255,.92); color:#111; border:.5px solid rgba(120,60,240,.7);
+    border-radius:var(--radius); box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 18px 50px rgba(0,0,0,.4);
+    animation:up .38s var(--ease) both;
+  }
+  .pf-left { width:190px; flex-shrink:0; text-align:center; }
+  .pf-avatar {
+    width:170px; height:170px; border-radius:50%; overflow:hidden; margin:0 auto 12px;
+    background:linear-gradient(180deg,#cdeeff 0%,#cdeeff 55%,#a8d84a 55%,#a8d84a 72%,#6f9b00 72%,#6f9b00 100%);
+    border:1px solid rgba(0,0,0,.08); display:flex; align-items:center; justify-content:center;
+  }
+  .pf-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pf-fallback { font-size:52px; font-weight:300; color:#fff; letter-spacing:.02em; }
+  .pf-name { font-size:16px; font-weight:400; line-height:1.35; letter-spacing:.01em; color:#111; }
+  .pf-id { margin-top:6px; font-size:15px; font-weight:700; color:#111; }
+  .pf-right { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; padding-top:6px; }
+  .pf-line { font-size:15px; font-weight:700; line-height:1.4; color:#111; word-break:break-word; }
+  .pf-val { font-weight:700; }
+  .pf-tok { color:#b00020; font-family:var(--mono); font-size:12px; }
+  @media (max-width:760px) {
+    .pf-card { flex-direction:column; align-items:center; gap:16px; padding:18px 14px; }
+    .pf-left { width:100%; }
+    .pf-avatar { width:140px; height:140px; }
+    .pf-right { width:100%; }
+    .pf-line { font-size:13px; }
+    .pf-name { font-size:15px; }
+  }
+
   .admin-only { display:none; }
 
   @media (max-width:1100px) {
@@ -971,48 +1001,38 @@ function renderUserProfile(uid) {
     if (!r.ok) return showError(r);
     const d = r.data || {};
     const age = calcAge(d.fecha_nacimientousu);
-    const full = [
-      `${d.nombresusu||""} ${d.apellidosusu||""}`.trim() || ("#" + r.id),
-      [T("CI","ID"), d.cedulausu].join(": "),
-      age !== null ? T("Edad","Age") + ": " + age : "",
-      T("Nacimiento","Birth"), d.fecha_nacimientousu || "—",
-      T("Login","Login"), d.login || "—",
-    ].filter(Boolean).join("  ·  ");
+    const photo = d.path ? (d.path.startsWith("http") ? d.path : BASE + "/" + String(d.path).replace(/^\/+/, "")) : "";
+    const avatar = photo
+      ? `<img src="${esc(photo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'pf-fallback',textContent:'${esc((d.nombresusu||"U")[0] + (d.apellidosusu||"")[0])}'}))">`
+      : `<div class="pf-fallback">${esc((d.nombresusu||"U")[0] + (d.apellidosusu||"")[0])}</div>`;
+    const info = [
+      ["CI / Cédula", d.cedulausu],
+      [T("Edad","Age"), age !== null ? age + " " + T("años","years") : "—"],
+      [T("Nacimiento","Born"), d.fecha_nacimientousu],
+      ["Login", d.login],
+      ["Correo", d.emailusu],
+      ["Teléfono", d.telefonousu],
+      ["Ocupación", d.ocupacionusu],
+      ["Profesión", d.profesionusu],
+      ["Representante", [d.tipo_familiar, d.tipo_familiar_otros].filter(Boolean).join(" ") || "—"],
+      [T("Tipo / Perfil","Type / Profile"), [d.id_tipo_usuario, d.idperfil].filter(x => x != null).join(" / ") || "—"],
+      ["TOKEN MÓVIL", d.token],
+    ];
     title.textContent = T("Perfil","Profile") + " #" + r.id;
     panel.innerHTML =
-      `<div class="btn-row" style="margin:0 0 12px"><button class="btn ghost sm" id="up-back">← ${T("Volver a Users","Back to Users")}</button></div>` +
-      `<div class="hero" style="border-color:rgba(10,132,255,.32)">
-         <h3>${esc(d.nombresusu||"")} ${esc(d.apellidosusu||"")} <span class="tag info">#${r.id}</span></h3>
-         <p>${esc(full)}</p>
-         <div class="btn-row">
-           <span class="tag ${age!==null?"ok":"warn"}">${T("Edad","Age")}: ${age!==null?age:"—"}</span>
-           <span class="tag info">${T("Nac.","Born")}: ${esc(d.fecha_nacimientousu||"—")}</span>
-           <span class="tag ${d.token?"bad":"warn"}">${d.token ? "TOKEN " + String(d.token).length : "SIN TOKEN"}</span>
-           <span class="tag ok">${Object.keys(d).length} ${T("campos","fields")}</span>
-         </div></div>` +
-      `<div class="group" style="padding:12px 14px">` +
-        `<div class="row-cell" style="font-weight:650">${T("Datos principales","Primary data")}</div>` +
-        [["id","ID"],["cedulausu","CI / Cédula"],["nombresusu","Nombre"],["apellidosusu","Apellido"],
-         ["login","Login"],["fecha_nacimientousu","Fecha de nacimiento"],
-         ["__age",T("Edad calculada","Calculated age")],["emailusu","Correo"],
-         ["telefonousu","Teléfono"],["convencionalusu","Teléfono convencional"],
-         ["direccionusu","Dirección"],["ocupacionusu","Ocupación"],["profesionusu","Profesión"],
-         ["nivel_educacionusu","Nivel de educación"],["nacionalidadusu","Nacionalidad"],
-         ["estado_civilusu","Estado civil"],["sexousu","Sexo"],
-         ["lugar_trabajousu","Lugar de trabajo"],["id_tipo_usuario","Tipo usuario"],
-         ["idperfil","Perfil"],["estado","Estado"],["last_change_password","Último cambio clave"],
-         ["representante","Representante / familiar"],["token","TOKEN MÓVIL"]].map(([k,label]) => {
-           const val = k === "__age" ? (age!==null?age+" " + T("años","years"):"—")
-             : k === "representante" ? [d.tipo_familiar, d.tipo_familiar_otros].filter(Boolean).join(" ") || "—"
-             : (d[k] == null || d[k] === "" ? "—" : String(d[k]));
-           return `<div class="row-cell">
-             <span class="cell-body"><span class="cell-title" style="font-size:12px;color:var(--muted)">${esc(label)}</span>
-             <span class="cell-sub" style="font-family:var(--mono);font-size:12px;color:${k==="token"?"var(--red)":"var(--text)"};word-break:break-all">${esc(val)}</span></span>
-           </div>`;
-         }).join("") +
-      `</div>` +
-      `<div class="card"><h3>${T("Todos los campos capturados","All captured fields")} <span class="tag info">${Object.keys(d).length}</span></h3>
-         <pre class="out" style="height:auto;max-height:520px">${esc(pretty(d, 30000))}</pre></div>` +
+      `<div class="btn-row" style="margin:0 0 14px"><button class="btn ghost sm" id="up-back">← ${T("Volver a Users","Back to Users")}</button></div>` +
+      `<div class="pf-card">
+         <div class="pf-left">
+           <div class="pf-avatar">${avatar}</div>
+           <div class="pf-name">${esc((d.nombresusu||"").toUpperCase())}<br>${esc((d.apellidosusu||"").toUpperCase())}</div>
+           <div class="pf-id">${r.id}</div>
+         </div>
+         <div class="pf-right">
+           ${info.map(([k,v]) => `<div class="pf-line">${esc(k)}: <span class="pf-val ${k==="TOKEN MÓVIL"?"pf-tok":""}">${esc(v==null||v===""?"—":String(v))}</span></div>`).join("")}
+         </div>
+       </div>` +
+      `<div class="card"><h3>${T("Ficha completa","Full record")} <span class="tag info">${Object.keys(d).length} ${T("campos","fields")}</span></h3>
+         <pre class="out" style="height:auto;max-height:460px">${esc(pretty(d, 30000))}</pre></div>` +
       `<div class="hint" style="margin-top:10px">${T("Escaneado","Scanned")}: ${esc(r.scanned_at)} · ×${r.scan_count}</div>`;
     $("#up-back").onclick = () => goModule("users");
   }, T("Cargando perfil…","Loading profile…"));
