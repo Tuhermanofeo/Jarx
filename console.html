@@ -715,7 +715,7 @@ $("#lg-btn").onclick = () => run(async () => {
     toast(window.IS_ADMIN ? T("Modo administrador listo","Admin mode ready") : T("Sesión iniciada","Signed in"), "ok");
     goModule("home"); return;
   }
-  if (r.denied) {
+  if (r.denied && !r.admin_user) {
     msgBox.textContent = ""; window.DENIED = true;
     $("#req-form").classList.remove("show"); $("#req-msg").textContent = "";
     applyAuthUI(); return;

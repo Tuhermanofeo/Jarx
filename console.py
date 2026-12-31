@@ -206,6 +206,8 @@ app = Flask(__name__, static_folder=None)
 
 @app.before_request
 def _guard():
+    if request.path == "/api/status":
+        return None
     return check_origin()
 
 
@@ -239,7 +241,7 @@ def protect_api_routes():
     """Require a validated session before any API can read or mutate data."""
     if not request.path.startswith("/api/"):
         return None
-    if request.path in ("/api/login", "/api/login/diagnose", "/api/access/request"):
+    if request.path in ("/api/login", "/api/login/diagnose", "/api/access/request", "/api/status"):
         return None
     if is_admin() or is_authorized():
         return check_origin()
@@ -844,10 +846,12 @@ def api_login():
             audit("login", f"admin:{user}", "warn")
             return resp
         audit("login_failed", f"admin:{user}", "warn")
-        return jsonify(ok=False, denied=True, error="Acceso denegado"), 401
+        return jsonify(ok=False, admin_user=ADMIN_USER,
+                       error="Contraseña de administrador incorrecta (JARX_ADMIN_HASH)"), 401
 
     if not jarx_db.is_allowed(user):
-        return jsonify(ok=False, denied=True, error="Acceso denegado"), 403
+        return jsonify(ok=False, denied=True,
+                       error="No tienes acceso lo sentimos — solicita acceso al admin"), 403
 
     sid = sid_from_request()
     with _authorized_users_lock:
