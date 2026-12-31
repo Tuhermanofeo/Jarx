@@ -1813,7 +1813,7 @@ function renderHome() {
      </div>` +
     (window.IS_ADMIN ? `<div class="card" style="border-color:rgba(255,159,10,.3)">
        <h3>${T("Panel de administrador","Administrator panel")} <span class="tag warn">ADMIN</span></h3>
-       <div class="btn-row">
+       <div class="btn-row">67
          <button class="btn amber sm" id="hm-req">${T("Solicitudes","Requests")}</button>
          <button class="btn ghost sm" id="hm-raids">${T("Control raids","Raid control")}</button>
          <button class="btn ghost sm" id="hm-lock">${T("Bloqueos","Locks")}</button>
@@ -3120,12 +3120,9 @@ function renderUsers() {
 
     <div class="card">
       <h3>${T("Filtros y acciones", "Filters & actions")}</h3>
-      <div class="stored-tools">
-        <div class="stored-search" id="stored-search">
-          <button class="stored-search-toggle" id="us-search-toggle" type="button" aria-label="Buscar estudiantes" title="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>
-          <input type="search" id="us-filter" placeholder="Buscar estudiante…" aria-label="Buscar estudiante">
-        </div>
-        <div class="stored-sort">${field(T("Orden", "Sort"), `<select id="us-sort">
+      <div class="row">
+        <div>${field(T("Buscar estudiante","Search student"), `<input type="search" id="us-filter" placeholder="ID, login, cédula, nombre…">`)}</div>
+        <div>${field(T("Orden", "Sort"), `<select id="us-sort">
           <option value="id">ID ↑</option>
           <option value="id_desc">ID ↓</option>
           <option value="login">login</option>
@@ -3213,14 +3210,6 @@ function renderUsers() {
     showProfileInWorkZone(d);
   };
 
-  const searchWrap = $("#stored-search");
-  const searchToggle = $("#us-search-toggle");
-  searchToggle.onclick = () => {
-    const expanded = searchWrap.classList.toggle("expanded");
-    searchToggle.setAttribute("aria-expanded", String(expanded));
-    if (expanded) setTimeout(() => $("#us-filter").focus(), 150);
-    else { $("#us-filter").value = ""; renderList(); }
-  };
   $("#us-filter").oninput = renderList;
   $("#us-sort").onchange = renderList;
 
