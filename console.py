@@ -885,6 +885,42 @@ def api_admin_ues():
     except Exception as e: return jsonify(ok=False, error=redact(str(e))), 500
 
 
+@app.route("/api/admin/ues/scan", methods=["POST"])
+def api_admin_ues_scan():
+    """Admin: run jarx/scan_ues.py to discover Runachay UEs and write UE.json."""
+    if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403
+    script = os.path.join(HERE, "scan_ues.py")
+    if not os.path.isfile(script):
+        return jsonify(ok=False, error="scan_ues.py no encontrado"), 500
+    b = request.get_json(force=True)
+    start = max(1, int(b.get("start") or 1))
+    end = max(start, min(int(b.get("end") or 100000), start + 500000))
+    workers = max(1, min(int(b.get("workers") or 12), 40))
+    out = os.path.join(HERE, "UE.json")
+    cmd = [sys.executable, "-u", script, "--start", str(start), "--end", str(end),
+           "--workers", str(workers), "--out", out]
+    try:
+        proc = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=600)
+        output = ((proc.stdout or "") + (proc.stderr or ""))[-6000:]
+        imported = 0
+        try:
+            data = json.load(open(out, encoding="utf-8"))
+            for u in data.get("ues", []):
+                base = str(u.get("url") or "").rstrip("/")
+                if re.fullmatch(r"https://[A-Za-z0-9-]+\.runacode\.com", base):
+                    jarx_db.register_ue(base, u.get("name") or "")
+                    imported += 1
+        except Exception:
+            pass
+        return jsonify(ok=proc.returncode == 0, exit_code=proc.returncode,
+                       cmd=["python", "scan_ues.py"] + cmd[2:],
+                       imported=imported, output=output)
+    except subprocess.TimeoutExpired:
+        return jsonify(ok=False, error="Timeout 600s"), 504
+    except Exception as e:
+        return jsonify(ok=False, error=redact(str(e))), 500
+
+
 @app.route("/api/admin/ues/import", methods=["POST"])
 def api_admin_ues_import():
     """Import scan_ues.py output into Neon. Admin-only by design."""

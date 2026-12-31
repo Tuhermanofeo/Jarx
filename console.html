@@ -373,8 +373,24 @@
     .sheet { padding:20px 16px calc(18px + var(--safe-b)); margin:0 4px; }
     pre.out { height:calc(100dvh - 215px); font-size:11.5px; }
     .result { max-height:none; font-size:11.5px; }
-    .group .row-cell { padding:11px 12px; }
-    .group .cell-ico { width:26px; height:26px; font-size:9px; }
+    .group .row-cell { padding:10px 11px; gap:9px; }
+    .group .cell-ico { width:24px; height:24px; font-size:9px; }
+    .group .cell-title { font-size:12.5px; }
+    .group .cell-sub { font-size:10px; }
+    .card, .hero { margin-top:9px; }
+    .card h3, .hero h3 { font-size:14px; flex-wrap:wrap; }
+    .head h2 { font-size:16px; }
+    label { margin:10px 0 5px; font-size:11.5px; }
+    input[type=text], input[type=password], input[type=number], textarea, select { padding:10px 11px; font-size:16px; }
+    .btn { width:100%; padding:12px 14px; font-size:13.5px; }
+    .btn-row .btn { width:auto; flex:1 1 130px; }
+    .checklist label { padding:10px 11px; }
+    .checklist .cl-name { font-size:12.5px; }
+    .pf-card { padding:14px 12px; }
+    .pf-line { font-size:12px; }
+    #mobile-bar button { font-size:9.5px; padding:5px 1px; }
+    #mobile-bar button span.g { font-size:14px; }
+    .sheet { max-height:94dvh; }
   }
   #mobile-drawer {
     display:none; position:fixed; inset:0; z-index:450;
@@ -2628,12 +2644,27 @@ function renderUesScanned() {
   if (!window.IS_ADMIN) return;
   panel.innerHTML = sectionHint(T("Importa <code>UE.json</code> de <code>scan_ues.py</code> y consulta todas las unidades educativas escaneadas.",
                                   "Import <code>UE.json</code> from <code>scan_ues.py</code> and browse all scanned UEs.")) +
+    `<div class="card" style="border-color:rgba(10,132,255,.35)"><h3>${T("Escanear colegios (admin)","Scan schools (admin)")}</h3>
+       <p>${T("Ejecuta <code>scan_ues.py</code> sobre un rango de cédulas, exporta <code>UE.json</code> y registra las UEs en Neon.",
+               "Runs <code>scan_ues.py</code> over a cédula range, exports <code>UE.json</code> and registers UEs in Neon.")}</p>
+       <div class="row"><div>${field(T("Desde","From"), `<input type="number" id="usc-start" value="1" min="1">`)}</div>
+       <div>${field(T("Hasta","To"), `<input type="number" id="usc-end" value="5000" min="1">`)}</div></div>
+       ${field(T("Workers","Workers"), `<input type="number" id="usc-workers" value="12" min="1" max="40">`)}
+       <button class="btn" id="usc-go">${T("ESCANEAR COLEGIOS","SCAN SCHOOLS")}</button></div>` +
     `<div class="card"><h3>${T("Importar UE.json","Import UE.json")}</h3>
        <label>${T("Archivo UE.json","UE.json file")}</label>
        <input type="file" id="uscan-file" accept=".json" style="width:100%;background:var(--glass-soft);border:.5px solid var(--sep-hi);color:var(--text);padding:10px;border-radius:10px;">
        <button class="btn green" id="uscan-import">${T("IMPORTAR","IMPORT")}</button></div>` +
     field(T("Buscar UE","Search UE"), `<input type="text" id="uscan-q" placeholder="nombre, URL o ubicación">`) +
     `<div id="uscan-list" style="margin-top:12px"></div>`;
+  $("#usc-go").onclick = () => run(async () => {
+    const r = await api("/api/admin/ues/scan", {start:+$("#usc-start").value,
+      end:+$("#usc-end").value, workers:+$("#usc-workers").value});
+    showResult(pretty(r, 6000));
+    if (r.ok) toast((r.imported || 0) + " " + T("UE registradas","UEs registered"), "ok");
+    else showError(r);
+    load();
+  }, T("Escaneando colegios…","Scanning schools…"));
   $("#uscan-import").onclick = () => run(async () => {
     const f = $("#uscan-file").files[0];
     if (!f) return toast(T("Selecciona UE.json","Choose UE.json"), "err");
