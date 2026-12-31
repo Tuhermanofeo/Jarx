@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>JARX — Control Total</title>
+<title>JARX</title>
 <link rel="icon" type="image/png" href="/jarx.png">
 <style>
   :root {
@@ -999,13 +999,28 @@ function renderUsers() {
   }, T("Escaneando y guardando…","Scanning & saving…"));
   load();
 }
+function showProfileInWorkZone(d, back) {
+  title.textContent = T("Perfil","Profile") + " #" + d.id;
+  panel.innerHTML =
+    `<div class="btn-row" style="margin:0 0 12px">
+       <button class="btn ghost sm" id="pf-back">← ${T("Volver","Back")}</button>
+       <button class="btn green sm" id="pf-save">${T("Guardar en almacén","Save to store")}</button>
+     </div>` +
+    profileCardHTML(d, d.id) +
+    `<div class="card"><h3>${T("Ficha completa","Full record")} <span class="tag info">${Object.keys(d).length} ${T("campos","fields")}</span></h3>
+       <pre class="out" style="height:auto;max-height:440px">${esc(pretty(d, 30000))}</pre></div>`;
+  $("#pf-back").onclick = () => (back || (() => goModule("users")))();
+  $("#pf-save").onclick = () => {
+    UsersStore.put(d, "manual-" + Date.now().toString(36));
+    UsersStore.save();
+    toast(T("Guardado #","Saved #") + d.id, "ok");
+  };
+}
 function profileCardHTML(d, id) {
   const age = calcAge(d.fecha_nacimientousu);
-  const photo = d.path ? (String(d.path).startsWith("http") ? d.path : BASE + "/" + String(d.path).replace(/^\/+/, "")) : "";
+  const photo = d.path ? (String(d.path).startsWith("http") ? d.path : BASE + "/" + String(d.path).replace(/^\/+/, "")) : "/default.jpg";
   const initials = esc((d.nombresusu || "U")[0] + (d.apellidosusu || "")[0]);
-  const avatar = photo
-    ? `<img src="${esc(photo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'pf-fallback',textContent:'${initials}'}))">`
-    : `<div class="pf-fallback">${initials}</div>`;
+  const avatar = `<img src="${esc(photo)}" alt="" onerror="this.onerror=null;this.src='/default.jpg'">`;
   const info = [
     ["CI / Cédula", d.cedulausu],
     [T("Edad","Age"), age !== null ? age + " " + T("años","years") : "—"],
@@ -1087,15 +1102,7 @@ function renderIdor() {
     if (!r.ok) return showError(r);
     const p = r.parsed || {};
     if (!p || !p.id) return showResult("HTTP " + r.status + "\n" + (r.text || pretty(r, 4000)));
-    showResult(
-      "id          : " + p.id + "\nlogin       : " + p.login +
-      "\ntipo/perfil : " + p.id_tipo_usuario + " / " + p.idperfil +
-      "\nnombres     : " + p.nombresusu + " " + p.apellidosusu +
-      "\ncédula      : " + p.cedulausu + "\ncorreo      : " + p.emailusu +
-      "\nteléfono    : " + p.telefonousu +
-      "\nTOKEN MÓVIL : " + (p.token || "(ninguno)") + "  (largo " + (p.token||"").length + ")" +
-      "\n\n" + Object.keys(p).length + " campos: " + Object.keys(p).join(", ")
-    );
+    showProfileInWorkZone(p);
   }, T("Leyendo registro…","Reading record…"));
   $("#idor-store").onclick = () => run(async () => {
     const r = await api("/api/idor/user", {id:$("#idor-id").value.trim()});
@@ -2091,20 +2098,8 @@ function renderUsers() {
     const u = UsersStore.get(id);
     if (!u) return;
     const d = u._raw || u;
-    $("#us-detail-title").textContent = T("Perfil","Profile") + " #" + u.id;
-    $("#us-detail-sub").textContent = "";
-    $("#us-detail-body").innerHTML = profileCardHTML(d, u.id) +
-      `<div class="card" style="margin-top:12px"><pre class="out" style="height:auto;max-height:260px">${esc(JSON.stringify(d, null, 2))}</pre></div>`;
-    $("#us-detail-body").classList.add("show");
-    $("#us-detail-mask").classList.add("show");
-    $("#us-detail-del").onclick = () => {
-      UsersStore.remove(id);
-      $("#us-detail-mask").classList.remove("show");
-      renderList();
-      toast(T("Usuario eliminado", "User deleted"), "info");
-    };
+    showProfileInWorkZone(d, () => goModule("users"));
   };
-  $("#us-detail-close").onclick = () => $("#us-detail-mask").classList.remove("show");
 
   $("#us-filter").oninput = renderList;
   $("#us-sort").onchange = renderList;

@@ -783,6 +783,14 @@ def healthz():
     return jsonify(ok=True)
 
 
+@app.route("/default.jpg")
+def default_avatar():
+    p = os.path.join(HERE, "default.jpg")
+    if not os.path.isfile(p):
+        return ("", 404)
+    return send_from_directory(HERE, "default.jpg", mimetype="image/jpeg")
+
+
 @app.route("/jarx.png")
 def jarx_logo():
     if not os.path.isfile(LOGO):
