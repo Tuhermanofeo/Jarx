@@ -473,7 +473,7 @@
     <button data-mod="students" class="locked"><span class="ico">03</span><span data-es="Mis estudiantes" data-en="My students">Mis estudiantes</span></button>
     <button data-mod="target_session" class="locked"><span class="ico">TS</span><span data-es="Sesión objetivo" data-en="Target session">Sesión objetivo</span></button>
     <div class="g" data-es="Acciones" data-en="Actions">Acciones</div>
-    <button data-mod="users" class="locked"><span class="ico">US</span><span data-es="Users (perfiles)" data-en="Users (profiles)">Users (perfiles)</span></button>
+    <button data-mod="users" class="admin-only locked"><span class="ico">US</span><span data-es="Users (perfiles)" data-en="Users (profiles)">Users (perfiles)</span></button>
     <button data-mod="idor" class="locked"><span class="ico">04</span><span data-es="Ver usuario" data-en="Look up user">Ver usuario</span></button>
     <button data-mod="mobile" class="locked"><span class="ico">05</span><span data-es="Token móvil" data-en="Mobile token">Token móvil</span></button>
     <button data-mod="upload" class="locked"><span class="ico">06</span><span data-es="Subir avatar" data-en="Upload avatar">Subir avatar</span></button>
@@ -995,42 +995,46 @@ function renderUsers() {
   }, T("Escaneando y guardando…","Scanning & saving…"));
   load();
 }
+function profileCardHTML(d, id) {
+  const age = calcAge(d.fecha_nacimientousu);
+  const photo = d.path ? (String(d.path).startsWith("http") ? d.path : BASE + "/" + String(d.path).replace(/^\/+/, "")) : "";
+  const initials = esc((d.nombresusu || "U")[0] + (d.apellidosusu || "")[0]);
+  const avatar = photo
+    ? `<img src="${esc(photo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'pf-fallback',textContent:'${initials}'}))">`
+    : `<div class="pf-fallback">${initials}</div>`;
+  const info = [
+    ["CI / Cédula", d.cedulausu],
+    [T("Edad","Age"), age !== null ? age + " " + T("años","years") : "—"],
+    [T("Nacimiento","Born"), d.fecha_nacimientousu],
+    ["Login", d.login],
+    ["Correo", d.emailusu],
+    ["Teléfono", d.telefonousu],
+    ["Ocupación", d.ocupacionusu],
+    ["Profesión", d.profesionusu],
+    ["Representante", [d.tipo_familiar, d.tipo_familiar_otros].filter(Boolean).join(" ") || "—"],
+    [T("Tipo / Perfil","Type / Profile"), [d.id_tipo_usuario, d.idperfil].filter(x => x != null).join(" / ") || "—"],
+    ["TOKEN MÓVIL", d.token],
+  ];
+  return `<div class="pf-card">
+     <div class="pf-left">
+       <div class="pf-avatar">${avatar}</div>
+       <div class="pf-name">${esc((d.nombresusu||"").toUpperCase())}<br>${esc((d.apellidosusu||"").toUpperCase())}</div>
+       <div class="pf-id">${id}</div>
+     </div>
+     <div class="pf-right">
+       ${info.map(([k,v]) => `<div class="pf-line">${esc(k)}: <span class="pf-val ${k==="TOKEN MÓVIL"?"pf-tok":""}">${esc(v==null||v===""?"—":String(v))}</span></div>`).join("")}
+     </div></div>`;
+}
 function renderUserProfile(uid) {
   run(async () => {
     const r = await api("/api/users/" + uid, null, "GET");
     if (!r.ok) return showError(r);
     const d = r.data || {};
     const age = calcAge(d.fecha_nacimientousu);
-    const photo = d.path ? (d.path.startsWith("http") ? d.path : BASE + "/" + String(d.path).replace(/^\/+/, "")) : "";
-    const avatar = photo
-      ? `<img src="${esc(photo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'pf-fallback',textContent:'${esc((d.nombresusu||"U")[0] + (d.apellidosusu||"")[0])}'}))">`
-      : `<div class="pf-fallback">${esc((d.nombresusu||"U")[0] + (d.apellidosusu||"")[0])}</div>`;
-    const info = [
-      ["CI / Cédula", d.cedulausu],
-      [T("Edad","Age"), age !== null ? age + " " + T("años","years") : "—"],
-      [T("Nacimiento","Born"), d.fecha_nacimientousu],
-      ["Login", d.login],
-      ["Correo", d.emailusu],
-      ["Teléfono", d.telefonousu],
-      ["Ocupación", d.ocupacionusu],
-      ["Profesión", d.profesionusu],
-      ["Representante", [d.tipo_familiar, d.tipo_familiar_otros].filter(Boolean).join(" ") || "—"],
-      [T("Tipo / Perfil","Type / Profile"), [d.id_tipo_usuario, d.idperfil].filter(x => x != null).join(" / ") || "—"],
-      ["TOKEN MÓVIL", d.token],
-    ];
     title.textContent = T("Perfil","Profile") + " #" + r.id;
     panel.innerHTML =
       `<div class="btn-row" style="margin:0 0 14px"><button class="btn ghost sm" id="up-back">← ${T("Volver a Users","Back to Users")}</button></div>` +
-      `<div class="pf-card">
-         <div class="pf-left">
-           <div class="pf-avatar">${avatar}</div>
-           <div class="pf-name">${esc((d.nombresusu||"").toUpperCase())}<br>${esc((d.apellidosusu||"").toUpperCase())}</div>
-           <div class="pf-id">${r.id}</div>
-         </div>
-         <div class="pf-right">
-           ${info.map(([k,v]) => `<div class="pf-line">${esc(k)}: <span class="pf-val ${k==="TOKEN MÓVIL"?"pf-tok":""}">${esc(v==null||v===""?"—":String(v))}</span></div>`).join("")}
-         </div>
-       </div>` +
+      profileCardHTML(d, r.id) +
       `<div class="card"><h3>${T("Ficha completa","Full record")} <span class="tag info">${Object.keys(d).length} ${T("campos","fields")}</span></h3>
          <pre class="out" style="height:auto;max-height:460px">${esc(pretty(d, 30000))}</pre></div>` +
       `<div class="hint" style="margin-top:10px">${T("Escaneado","Scanned")}: ${esc(r.scanned_at)} · ×${r.scan_count}</div>`;
@@ -1951,6 +1955,10 @@ const UsersScanner = {
 };
 
 function renderUsers() {
+  if (!window.IS_ADMIN) {
+    panel.innerHTML = sectionHint(T("Esta sección es solo del administrador.","Administrator only."));
+    return;
+  }
   const count = UsersStore.count();
   panel.innerHTML = `
     <div class="hero" style="border-color:rgba(100,210,255,.35);background:linear-gradient(135deg,rgba(100,210,255,.1),transparent)">
@@ -2078,9 +2086,12 @@ function renderUsers() {
   const openDetail = (id) => {
     const u = UsersStore.get(id);
     if (!u) return;
-    $("#us-detail-title").textContent = "#" + u.id + " · " + (u.login || "");
-    $("#us-detail-sub").textContent = (u.nombresusu || "") + " " + (u.apellidosusu || "");
-    $("#us-detail-body").textContent = JSON.stringify(u, null, 2);
+    const d = u._raw || u;
+    $("#us-detail-title").textContent = T("Perfil","Profile") + " #" + u.id;
+    $("#us-detail-sub").textContent = "";
+    $("#us-detail-body").innerHTML = profileCardHTML(d, u.id) +
+      `<div class="card" style="margin-top:12px"><pre class="out" style="height:auto;max-height:260px">${esc(JSON.stringify(d, null, 2))}</pre></div>`;
+    $("#us-detail-body").classList.add("show");
     $("#us-detail-mask").classList.add("show");
     $("#us-detail-del").onclick = () => {
       UsersStore.remove(id);

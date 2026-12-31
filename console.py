@@ -65,7 +65,7 @@ def _load_env_key() -> None:
 
 
 _load_env_key()
-ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "0503305658")
+ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "")
 # PBKDF2-HMAC-SHA256, 310000 iterations, random 16-byte salt. No plaintext secret.
 # Set JARX_ADMIN_HASH in the environment or .env.key (untracked).
 ADMIN_PASS_HASH = os.environ.get("JARX_ADMIN_HASH", "")
