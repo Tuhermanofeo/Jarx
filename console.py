@@ -253,6 +253,8 @@ def protect_api_routes():
     if request.path in ("/api/login", "/api/login/diagnose",
                         "/api/status", "/api/panel/resolve", "/api/panel/target"):
         return None
+    if request.path == "/api/lockdown" and request.method == "GET":
+        return check_origin()
     if any(request.path.startswith(p) for p in SENSITIVE_ENDPOINTS) and not is_admin():
         return jsonify(ok=False, error="Solo administrador", denied=True), 403
     try: jarx_db.track_activity(_current_username(), request.method + " " + request.path,
@@ -1122,7 +1124,7 @@ def api_login():
                 _authorized_users[sid] = user
             # Try to bind the target web session using the same credentials.
             do_target_login(user, password, sid)
-            resp = jsonify(ok=True, admin=True, working_field="username",
+            resp = jsonify(ok=True, admin=True, role="admin", working_field="username",
                            cookies=list(get_session(sid).cookies.get_dict().keys()))
             set_signed_cookie(resp, "rc_admin", "1")
             set_signed_cookie(resp, "rc_sid", sid)
