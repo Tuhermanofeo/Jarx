@@ -134,7 +134,7 @@ def read_cookie(name: str) -> str | None:
 
 def set_cookie(resp, name: str, v: str):
     resp.set_cookie(name, sign(v), httponly=True, samesite="Strict",
-                    secure=request.is_secure, max_age=86400 * 7)
+                    secure=request.is_secure, max_age=300)
 
 
 def sid() -> str:
