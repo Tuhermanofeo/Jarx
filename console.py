@@ -37,8 +37,9 @@ try:
 except ImportError:
     from jarx import db as jarx_db
 
-TARGET = "https://nuevoshorizontes.runacode.com"
-MOBILE = "https://nuevoshorizontes.runacode.com/runapimovil/public"
+DEFAULT_TARGET = "https://nuevoshorizontes.runacode.com"
+TARGET = DEFAULT_TARGET
+MOBILE = DEFAULT_TARGET + "/runapimovil/public"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -198,6 +199,17 @@ BROWSER_HEADERS = {
 }
 
 app = Flask(__name__, static_folder=None)
+
+
+@app.before_request
+def _bind_target():
+    """Point every probe at the UE saved via /panel."""
+    global TARGET, MOBILE
+    base = _current_target()
+    if base and base != TARGET:
+        TARGET = base
+        MOBILE = base + "/runapimovil/public"
+    return None
 
 
 @app.before_request
