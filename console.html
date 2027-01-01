@@ -164,17 +164,16 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
  border:.5px solid var(--sep);color:var(--text);padding:10px 12px;margin:4px 0;border-radius:10px;font-family:inherit;font-size:13px}
 #mobile-drawer button.sel{color:var(--blue);background:var(--bs)}
 #mobile-drawer .g{padding:12px 6px 4px;font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase}
-.pf-card{display:flex;align-items:flex-start;gap:22px;padding:22px;background:rgba(255,255,255,.92);color:#111;
- border:.5px solid rgba(120,60,240,.7);border-radius:var(--r)}
+.pf-card{display:flex;align-items:flex-start;gap:22px;padding:20px;background:#fff;color:#111;
+ border:2px solid #7b2ff7;border-radius:4px}
 .pf-left{width:190px;flex-shrink:0;text-align:center}
 .pf-avatar{width:170px;height:170px;border-radius:50%;overflow:hidden;margin:0 auto 12px;
  background:linear-gradient(180deg,#cdeeff 0%,#cdeeff 55%,#a8d84a 55%,#a8d84a 72%,#6f9b00 72%,#6f9b00 100%)}
 .pf-avatar img{width:100%;height:100%;object-fit:cover}
-.pf-name{font-size:16px;line-height:1.35}
-.pf-id{margin-top:6px;font-size:15px;font-weight:700}
-.pf-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding-top:6px}
-.pf-line{font-size:15px;font-weight:700;color:#111;word-break:break-word}
-.pf-tok{color:#b00020;font-family:var(--mono);font-size:12px}
+.pf-name{font-size:17px;font-weight:400;line-height:1.35;color:#111;text-transform:none}
+.pf-id{margin-top:6px;font-size:17px;font-weight:600;color:#111}
+.pf-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:8px}
+.pf-line{font-size:16px;font-weight:400;color:#111;word-break:break-word;line-height:1.4}
 @media(max-width:1100px){.pill.target{display:none}}
 @media(max-width:760px){
  header{padding:0 10px;min-height:50px;gap:6px}.title small{display:none}.title{font-size:15px}
@@ -493,18 +492,21 @@ function age(s){if(!s)return null;const d=new Date(String(s).replace(" ","T"));i
   if(m<0||(m===0&&new Date().getDate()<d.getDate()))a--;return a>=0&&a<130?a:null}
 function profileCard(d,id){
   const photo=d.path?(String(d.path).startsWith("http")?d.path:BASE+"/"+String(d.path).replace(/^\/+/,"")):"/default.jpg";
-  const ini=esc((d.nombresusu||"U")[0]+(d.apellidosusu||"")[0]);
   const a=age(d.fecha_nacimientousu);
-  const rows=[["CI / Cédula",d.cedulausu],["Edad",a!==null?a+" años":"—"],["Nacimiento",d.fecha_nacimientousu],
-    ["Login",d.login],["Correo",d.emailusu],["Teléfono",d.telefonousu],["Ocupación",d.ocupacionusu],
-    ["Profesión",d.profesionusu],["Representante",[d.tipo_familiar,d.tipo_familiar_otros].filter(Boolean).join(" ")||"—"],
-    ["Tipo / Perfil",[d.id_tipo_usuario,d.idperfil].filter(x=>x!=null).join(" / ")||"—"],["TOKEN MÓVIL",d.token]];
-  return `<div class="pf-card"><div class="pf-left"><div class="pf-avatar">
-      <img src="${esc(photo)}" onerror="this.onerror=null;this.src='/default.jpg'"></div>
-      <div class="pf-name">${esc((d.nombresusu||"").toUpperCase())}<br>${esc(cleanLast(d.apellidosusu).toUpperCase())}</div>
-      <div class="pf-id">${id}</div></div><div class="pf-right">${rows.map(([k,v])=>
-      `<div class="pf-line">${esc(k)}: <span class="${k==="TOKEN MÓVIL"?"pf-tok":""}">${esc(v==null||v===""?"—":String(v))}</span></div>`).join("")}
-    </div></div><div class="card"><pre class="result show" style="display:block;max-height:240px">${esc(pretty(d,30000))}</pre></div>`;
+  const rows=[["born day",d.fecha_nacimientousu],["CI",d.cedulausu],
+    ["age",a!==null?a:"—"],["login",d.login],["correo",d.emailusu],["teléfono",d.telefonousu],
+    ["ocupación",d.ocupacionusu],["profesión",d.profesionusu],
+    ["representante",[d.tipo_familiar,d.tipo_familiar_otros].filter(Boolean).join(" ")||"—"],
+    ["tipo / perfil",[d.id_tipo_usuario,d.idperfil].filter(x=>x!=null).join(" / ")||"—"],
+    ["TOKEN MÓVIL",d.token]];
+  return `<div class="pf-card">
+    <div class="pf-left"><div class="pf-avatar"><img src="${esc(photo)}" onerror="this.onerror=null;this.src='/default.jpg'"></div>
+      <div class="pf-name">${esc(d.nombresusu||"")}<br>${esc(cleanLast(d.apellidosusu))}</div>
+      <div class="pf-id">${id}</div></div>
+    <div class="pf-right">${rows.map(([k,v])=>
+      `<div class="pf-line">${esc(v==null||v===""?"—":String(v))}</div>`).join("")}
+    </div></div>
+    <div class="card"><pre class="result show" style="display:block;max-height:240px">${esc(pretty(d,30000))}</pre></div>`;
 }
 function showProfile(d){$("#profile-content").innerHTML=profileCard(d,d.id);$("#profile-mask").classList.add("show")}
 $("#profile-close").onclick=()=>$("#profile-mask").classList.remove("show");
@@ -766,7 +768,7 @@ MODULES.users=()=>{
   $("#us-imp").onclick=()=>$("#us-file").click();
   $("#us-file").onchange=async e=>{const f=e.target.files[0];if(f){try{const n=UsersStore.import(await f.text());toast(n+" importados","ok");renderList()}catch{toast("JSON inválido","err")}}};
   $("#us-cp").onclick=()=>navigator.clipboard.writeText(UsersStore.export()).then(()=>toast("Copiado","ok"));
-  $("#us-clr").onclick=()=>{UsersStore.clear();renderList();toast("Borrado","info")};
+  $("#us-clr").onclick=()=>{UsersStore.clear();renderList();toast("Borrado local (Neon intacto)","info")};
   $("#us-stop").onclick=()=>{US_STOP=true;toast("Deteniendo…","info")};
   $("#us-go").onclick=()=>run(async()=>{
     US_STOP=false;const m=$("#us-mode").value;let ids=[];
@@ -778,7 +780,7 @@ MODULES.users=()=>{
     const worker=async()=>{while(q.length&&!US_STOP){const id=q.shift();
       if(skip&&UsersStore.has(id)){stats.skip++;stats.done++;continue}
       const r=await api("/api/idor/user",{id});
-      if(r.ok&&r.parsed?.id){UsersStore.put(r.parsed);stats.ok++}else stats.err++;
+      if(r.ok&&r.parsed?.id){UsersStore.put(r.parsed);api("/api/users/store",r.parsed);stats.ok++}else stats.err++;
       stats.done++;$("#us-prog").textContent=`${stats.done}/${ids.length} · ok=${stats.ok} skip=${stats.skip} err=${stats.err}`;
       if(dl)await new Promise(z=>setTimeout(z,dl));
     }};

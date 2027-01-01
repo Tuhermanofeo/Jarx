@@ -1361,6 +1361,20 @@ def users_scan():
                    total=jarx_db.users_count(), samples=samples)
 
 
+@app.route("/api/users/store", methods=["POST"])
+def users_store():
+    """Persist one captured /buscarusuario record into Neon (global vault + current UE)."""
+    if not has_role("user"):
+        return jsonify(ok=False, error="Sin sesión"), 403
+    rec = request.get_json(force=True)
+    if not isinstance(rec, dict) or rec.get("id") is None:
+        return jsonify(ok=False, error="id requerido"), 400
+    uid = int(rec["id"])
+    jarx_db.save_user(uid, rec)
+    jarx_db.save_ue_student(target_base(), uid, rec)
+    return jsonify(ok=True, id=uid, ue=target_base())
+
+
 @app.route("/api/ue/students")
 def ue_students():
     err = gate("ue_students")
