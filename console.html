@@ -1277,8 +1277,8 @@ pre,.out,.result { background:#101412 !important; border:1px solid #2b342e !impo
     <div class="grabber"></div>
     <div class="big-ico">[!]</div>
     <h1>No tienes acceso lo sentimos</h1>
-    <p class="sub" data-es="Por defecto solo el administrador puede entrar. Solicita acceso con tus datos y el admin lo revisará."
-       data-en="By default only the administrator can enter. Request access with your details and the admin will review it.">Por defecto solo el administrador puede entrar. Solicita acceso con tus datos y el admin lo revisará.</p>
+    <p class="sub" data-es="Tu cuenta aún no tiene acceso. Completa el formulario y el administrador lo revisará en su panel."
+       data-en="Your account does not have access yet. Fill in the form and the administrator will review it.">Tu cuenta aún no tiene acceso. Completa el formulario y el administrador lo revisará en su panel.</p>
     <button class="btn amber" id="denied-ask">Solicitar acceso</button>
     <div id="req-form">
       <label for="rq-user">Usuario / Cédula</label>
@@ -1682,7 +1682,7 @@ $("#lg-btn").onclick = () => run(async () => {
     toast(window.IS_ADMIN ? T("Modo administrador listo","Admin mode ready") : T("Sesión iniciada","Signed in"), "ok");
     goModule("home"); return;
   }
-  if (r.denied && !r.admin_user) {
+  if (r.denied) {
     msgBox.textContent = ""; window.DENIED = true;
     $("#req-form").classList.remove("show"); $("#req-msg").textContent = "";
     applyAuthUI(); return;
