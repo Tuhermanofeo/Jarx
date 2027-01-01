@@ -183,15 +183,20 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
  border:.5px solid var(--sep);color:var(--text);padding:10px 12px;margin:4px 0;border-radius:10px;font-family:inherit;font-size:13px}
 #mobile-drawer button.sel{color:var(--blue);background:var(--bs)}
 #mobile-drawer .g{padding:12px 6px 4px;font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase}
-.pf-card{position:relative;display:flex;align-items:flex-start;gap:22px;padding:22px;background:#fff;color:#111;
- border:2px solid #7b2ff7;border-radius:8px;
+.pf-card{position:relative;background:#fff;color:#111;border:2px solid #7b2ff7;border-radius:8px;
  box-shadow:0 1px 0 #22c55e inset,-3px 0 0 #0a84ff,3px 0 0 #30d158,0 24px 70px rgba(123,47,247,.22);
  overflow:hidden;animation:up .4s var(--e) both}
-.pf-card::before{content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(110deg,transparent 28%,rgba(10,132,255,.14) 46%,rgba(48,209,88,.14) 54%,transparent 72%);
- background-size:220% 100%;animation:shine 4s linear infinite}
+.pf-banner{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;
+ padding:10px 16px;background:linear-gradient(90deg,#0a0a0f,#131322);color:#f5f5f7;
+ border-bottom:1px solid rgba(123,47,247,.45);font-size:12px;font-weight:800;
+ letter-spacing:2.5px;font-family:var(--mono)}
+.pf-banner::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 30%,rgba(10,132,255,.35) 47%,rgba(48,209,88,.28) 53%,transparent 70%);
+ background-size:220% 100%;animation:shine 3.5s linear infinite}
+.pf-banner .pf-bline{flex:1;height:1px;background:linear-gradient(90deg,rgba(123,47,247,.8),transparent)}
+.pf-body{position:relative;display:flex;align-items:flex-start;gap:22px;padding:20px}
 .pf-card::after{content:"JARX";position:absolute;right:14px;bottom:8px;font-family:var(--mono);
- font-size:12px;font-weight:900;letter-spacing:3px;color:rgba(123,47,247,.22);pointer-events:none;
+ font-size:13px;font-weight:900;letter-spacing:3px;color:rgba(123,47,247,.55);pointer-events:none;
  animation:floatGlow 3s ease-in-out infinite}
 .pf-avatar{animation:floatGlow 4s ease-in-out infinite}
 .pf-left{width:190px;flex-shrink:0;text-align:center}
@@ -538,12 +543,14 @@ function profileCard(d,id){
     ["tipo / perfil",[d.id_tipo_usuario,d.idperfil].filter(x=>x!=null).join(" / ")||"—"],
     ["TOKEN MÓVIL",d.token]];
   return `<div class="pf-card">
+    <div class="pf-banner sheen"><span>JARX FINDS</span><span class="pf-bline"></span><span>PERFIL #${id}</span></div>
+    <div class="pf-body">
     <div class="pf-left"><div class="pf-avatar"><img src="${esc(photo)}" onerror="this.onerror=null;this.src='/default.jpg'"></div>
       <div class="pf-name">${esc(d.nombresusu||"")}<br>${esc(cleanLast(d.apellidosusu))}</div>
       <div class="pf-id">${id}</div></div>
     <div class="pf-right">${rows.map(([k,v])=>
       `<div class="pf-line">${esc(v==null||v===""?"—":String(v))}</div>`).join("")}
-    </div></div>
+    </div></div></div>
     <div class="card"><pre class="result show" style="display:block;max-height:240px">${esc(pretty(d,30000))}</pre></div>`;
 }
 function showProfile(d){$("#profile-content").innerHTML=profileCard(d,d.id);$("#profile-mask").classList.add("show")}
