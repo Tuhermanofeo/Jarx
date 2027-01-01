@@ -1324,6 +1324,7 @@ pre,.out,.result { background:#101412 !important; border:1px solid #2b342e !impo
     <button data-mod="ues_scanned" class="admin-only locked"><span class="ico">U3</span><span data-es="Unidades educativas escaneadas" data-en="Scanned UEs">Unidades educativas escaneadas</span></button>
     <button data-mod="admin_users_activity" class="admin-only locked"><span class="ico">U2</span><span data-es="Usuarios (actividad)" data-en="Users (activity)">Usuarios (actividad)</span></button>
     <button data-mod="admin_roles" class="admin-only locked"><span class="ico">U4</span><span data-es="Roles de acceso" data-en="Access roles">Roles de acceso</span></button>
+    <button data-mod="admin_admitted" class="admin-only locked"><span class="ico">U5</span><span data-es="Usuarios admitidos" data-en="Admitted users">Usuarios admitidos</span></button>
     <button data-mod="idor" class="locked"><span class="ico">04</span><span data-es="Ver usuario" data-en="Look up user">Ver usuario</span></button>
     <button data-mod="mobile" class="locked"><span class="ico">05</span><span data-es="Token móvil" data-en="Mobile token">Token móvil</span></button>
     <button data-mod="upload" class="locked"><span class="ico">06</span><span data-es="Subir avatar" data-en="Upload avatar">Subir avatar</span></button>
@@ -2775,6 +2776,69 @@ function renderUesScanned() {
   load();
 }
 
+function renderAdminAdmitted() {
+  if (!window.IS_ADMIN) return;
+  const rank = {user:0, ranger:1, coadmin:2, admin:3};
+  panel.innerHTML = `<div class="admin-banner"><span>ADMIN · ADMITIDOS</span><span class="ab-line"></span><span>UE · RANGO</span></div>` +
+    sectionHint(T("Perfil completo de cada usuario admitido, la UE a la que pertenece y cambio de rango con confirmación en dos pasos.",
+                  "Full profile of every admitted user, their UE, and two-step rank change.")) +
+    `<button class="btn ghost sm" id="adm-refresh">${T("Actualizar","Refresh")}</button><div id="adm-list"></div>` +
+    `<div id="adm-confirm" class="sheet-mask" style="z-index:800">
+       <div class="sheet glass" style="max-width:420px">
+         <div class="grabber"></div>
+         <h1 style="font-size:17px">${T("¿Estás seguro de subir el rango?","Are you sure you want to raise the rank?")}</h1>
+         <p class="sub" id="adm-confirm-sub"></p>
+         <div class="btn-row">
+           <button class="btn green" id="adm-yes">${T("SÍ, CONFIRMAR","YES, CONFIRM")}</button>
+           <button class="btn ghost" id="adm-no">${T("Cancelar","Cancel")}</button>
+         </div></div></div>`;
+  let pending = null;
+  const load = () => run(async () => {
+    const r = await api("/api/admin/admitted", null, "GET");
+    if (!r.ok) return showError(r);
+    $("#adm-list").innerHTML = (r.users || []).map(u => `<div class="card" style="border-color:rgba(255,159,10,.28)">
+      <h3>${esc(u.username)} <span class="tag ${u.role==="admin"?"warn":u.role==="coadmin"?"info":"ok"}">${esc(u.role||"user")}</span></h3>
+      <p>${esc(u.nombre||"—")} ${esc(u.apellido||"—")} · ${esc(u.grado||"—")}<br>
+        ${T("Registro","Registered")}: ${esc(u.created_at)} · ${T("por","by")} ${esc(u.approved_by||"—")}<br>
+        ${T("UE","UE")}: <b>${esc(u.ue_name || u.ue || "—")}</b><br>
+        ${T("Última actividad","Last activity")}: ${esc(u.last_action||"—")} · ${esc(u.last_seen||"—")} (×${u.hits||0})</p>
+      <div class="row" style="align-items:flex-end">
+        <div>${field(T("Nuevo rango","New rank"), `<select data-rank="${esc(u.username)}">
+          ${["user","ranger","coadmin","admin"].map(x =>
+            `<option value="${x}" ${(u.role||"user")===x?"selected":""}>${x}</option>`).join("")}
+        </select>`)}</div>
+        <div><button class="btn sm amber" data-apply="${esc(u.username)}">${T("CAMBIAR RANGO","CHANGE RANK")}</button></div>
+      </div></div>`).join("") || `<div class="card"><p>${T("Sin usuarios admitidos.","No admitted users.")}</p></div>`;
+    $("#adm-list").querySelectorAll("[data-apply]").forEach(b => b.onclick = () => {
+      const u = b.dataset.apply;
+      const sel = $("#adm-list").querySelector(`[data-rank="${CSS.escape(u)}"]`);
+      const next = sel ? sel.value : "user";
+      const cur = sel ? (sel.querySelector("option[selected]")?.value || "user") : "user";
+      if (next === cur) return toast(T("Sin cambios","No change"), "info");
+      if (rank[next] > rank[cur]) {
+        pending = {username:u, role:next, from:cur};
+        $("#adm-confirm-sub").textContent = u + ": " + cur + " → " + next;
+        $("#adm-confirm").classList.add("show");
+      } else {
+        applyRank(u, next);
+      }
+    });
+  });
+  const applyRank = (username, role) => run(async () => {
+    const res = await api("/api/admin/roles", {username, role});
+    toast(res.ok ? username + " → " + role : "Error", res.ok ? "ok" : "err");
+    load();
+  });
+  $("#adm-yes").onclick = () => {
+    if (!pending) return;
+    const p = pending; pending = null;
+    $("#adm-confirm").classList.remove("show");
+    applyRank(p.username, p.role);
+  };
+  $("#adm-no").onclick = () => { pending = null; $("#adm-confirm").classList.remove("show"); };
+  $("#adm-confirm").onclick = e => { if (e.target.id === "adm-confirm") $("#adm-no").click(); };
+  $("#adm-refresh").onclick = load; load();
+}
 function renderAdminRoles() {
   if (!window.IS_ADMIN) return;
   panel.innerHTML = `<div class="admin-banner"><span>ADMIN · ROLES</span><span class="ab-line"></span><span>ACCESO</span></div>` +
@@ -2901,6 +2965,7 @@ function renderLockdown() {
     students:"Mis estudiantes", users:"Users (perfiles)", ue_students:"Estudiantes por UE",
     ues:"UE registradas", ues_scanned:"Unidades educativas escaneadas",
     users_activity:"Usuarios (actividad)", admin_roles:"Roles de acceso",
+    admin_admitted:"Usuarios admitidos",
     target_session:"Sesión objetivo", idor:"Ver usuario", mobile:"Token móvil", upload:"Subir avatar",
     oracle:"Cédula", bulk:"Enumerar", mobile_bola:"Comparar estudiantes", comms:"Bandeja",
     dece:"DECE", dece_dir:"Directorio", xss:"Texto reflejado", route_xss:"Enlace con código",
@@ -3395,6 +3460,7 @@ const MODULES = {
   admin_ues: renderAdminUes,
   admin_users_activity: renderAdminUsersActivity,
   admin_roles: renderAdminRoles,
+  admin_admitted: renderAdminAdmitted,
   admin_ues: renderAdminUes,
   ues_scanned: renderUesScanned,
   admin_requests: renderAdminRequests,

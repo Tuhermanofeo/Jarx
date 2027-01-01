@@ -930,6 +930,26 @@ def api_panel_target():
                    mobile=(base or TARGET) + "/runapimovil/public")
 
 
+@app.route("/api/admin/admitted", methods=["GET"])
+def api_admin_admitted():
+    """Full profile of admitted users: registration data, assigned UE, activity, role."""
+    if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403
+    try:
+        users = jarx_db.list_allowed_with_roles()
+        act = {a["username"]: a for a in jarx_db.list_activity()}
+        ues = {u["base"]: u["ue_name"] for u in jarx_db.list_ues()}
+        out = []
+        for u in users:
+            a = act.get(u["username"], {})
+            ue = a.get("ue_base") or jarx_db.get_setting("target_ue", "") or TARGET
+            out.append({**u, "ue": ue, "ue_name": ues.get(ue, ""),
+                        "last_seen": a.get("last_seen"), "last_action": a.get("last_action"),
+                        "hits": a.get("hits", 0)})
+        return jsonify(ok=True, users=out, roles=list(jarx_db.ROLES))
+    except Exception as e:
+        return jsonify(ok=False, error=redact(str(e))), 500
+
+
 @app.route("/api/admin/roles", methods=["GET", "POST"])
 def api_admin_roles():
     if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403
