@@ -452,7 +452,7 @@ def list_allowed() -> list[dict]:
     init_db()
     with connect() as conn:
         return conn.execute(
-            "SELECT id, username, nombre, apellido, grado, note, approved_by, created_at "
+            "SELECT id, username, nombre, apellido, grado, role, note, approved_by, created_at "
             "FROM jarx_allowed_users ORDER BY created_at DESC"
         )
 
@@ -837,6 +837,54 @@ def ue_students_count(ue_base: str) -> int:
         rows = conn.execute("SELECT COUNT(*) AS n FROM jarx_ue_students WHERE ue_base = %s",
                             (ue_base,))
     return int(rows[0]["n"]) if rows else 0
+
+
+# ---------------------------------------------------------------- Roles: user / ranger / coadmin / admin
+ROLES = ("user", "ranger", "coadmin", "admin")
+
+
+def ensure_role_column() -> None:
+    init_db()
+    with connect() as conn:
+        cols = conn.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_name = 'jarx_allowed_users' AND column_name = 'role'"
+        )
+        if not cols:
+            conn.execute("ALTER TABLE jarx_allowed_users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
+
+
+def get_role(username: str, sid: str = "") -> str:
+    if not username:
+        return ""
+    ensure_role_column()
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT role FROM jarx_allowed_users WHERE LOWER(username) = LOWER(%s)",
+            (username,))
+        if not rows and sid:
+            rows = conn.execute(
+                "SELECT role FROM jarx_allowed_users WHERE LOWER(username) = LOWER(%s)",
+                (sid,))
+    return str(rows[0]["role"]) if rows else ""
+
+
+def set_role(username: str, role: str) -> bool:
+    if role not in ROLES:
+        raise ValueError("invalid role")
+    ensure_role_column()
+    with connect() as conn:
+        conn.execute("UPDATE jarx_allowed_users SET role = %s WHERE LOWER(username) = LOWER(%s)",
+                     (role, username.strip()))
+        return True
+
+
+def list_allowed_with_roles() -> list[dict]:
+    ensure_role_column()
+    with connect() as conn:
+        return [dict(r) for r in conn.execute(
+            "SELECT id, username, nombre, apellido, grado, role, approved_by, created_at "
+            "FROM jarx_allowed_users ORDER BY created_at DESC")]
 
 
 def list_events(limit: int = 200) -> list[dict]:

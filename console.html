@@ -1318,17 +1318,18 @@ pre,.out,.result { background:#101412 !important; border:1px solid #2b342e !impo
     <button data-mod="students" class="locked"><span class="ico">03</span><span data-es="Mis estudiantes" data-en="My students">Mis estudiantes</span></button>
     <button data-mod="target_session" class="locked"><span class="ico">TS</span><span data-es="Sesión objetivo" data-en="Target session">Sesión objetivo</span></button>
     <div class="g" data-es="Acciones" data-en="Actions">Acciones</div>
-    <button data-mod="users" class="admin-only locked"><span class="ico">US</span><span data-es="Users (perfiles)" data-en="Users (profiles)">Users (perfiles)</span></button>
+    <button data-mod="users" class="locked" data-min-role="coadmin"><span class="ico">US</span><span data-es="Users (perfiles)" data-en="Users (profiles)">Users (perfiles)</span></button>
     <button data-mod="ue_students" class="locked"><span class="ico">EU</span><span data-es="Estudiantes por UE" data-en="Students by UE">Estudiantes por UE</span></button>
     <button data-mod="admin_ues" class="admin-only locked"><span class="ico">U1</span><span data-es="UE registradas" data-en="Registered UEs">UE registradas</span></button>
     <button data-mod="ues_scanned" class="admin-only locked"><span class="ico">U3</span><span data-es="Unidades educativas escaneadas" data-en="Scanned UEs">Unidades educativas escaneadas</span></button>
     <button data-mod="admin_users_activity" class="admin-only locked"><span class="ico">U2</span><span data-es="Usuarios (actividad)" data-en="Users (activity)">Usuarios (actividad)</span></button>
+    <button data-mod="admin_roles" class="admin-only locked"><span class="ico">U4</span><span data-es="Roles de acceso" data-en="Access roles">Roles de acceso</span></button>
     <button data-mod="idor" class="locked"><span class="ico">04</span><span data-es="Ver usuario" data-en="Look up user">Ver usuario</span></button>
     <button data-mod="mobile" class="locked"><span class="ico">05</span><span data-es="Token móvil" data-en="Mobile token">Token móvil</span></button>
     <button data-mod="upload" class="locked"><span class="ico">06</span><span data-es="Subir avatar" data-en="Upload avatar">Subir avatar</span></button>
     <button data-mod="oracle" class="locked"><span class="ico">07</span><span data-es="Oráculo cédula" data-en="ID oracle">Oráculo cédula</span></button>
     <div class="g" data-es="Herramientas" data-en="Tools">Herramientas</div>
-    <button data-mod="bulk" class="locked"><span class="ico">08</span><span data-es="Enumerar usuarios" data-en="Enumerate">Enumerar usuarios</span></button>
+    <button data-mod="bulk" class="locked" data-min-role="ranger"><span class="ico">08</span><span data-es="Enumerar usuarios" data-en="Enumerate">Enumerar usuarios</span></button>
     <button data-mod="mobile_bola" class="locked"><span class="ico">09</span><span data-es="Comparar estudiantes" data-en="Compare students">Comparar estudiantes</span></button>
     <button data-mod="comms" class="locked"><span class="ico">10</span><span data-es="Bandeja mensajes" data-en="Inbox">Bandeja mensajes</span></button>
     <button data-mod="dece" class="locked"><span class="ico">11</span><span data-es="Seguimiento DECE" data-en="DECE tracking">Seguimiento DECE</span></button>
@@ -1339,7 +1340,7 @@ pre,.out,.result { background:#101412 !important; border:1px solid #2b342e !impo
     <button data-mod="headers" class="locked"><span class="ico">16</span><span data-es="Cabeceras" data-en="Headers">Cabeceras</span></button>
     <button data-mod="fingerprint" class="locked"><span class="ico">17</span><span data-es="Fingerprint" data-en="Fingerprint">Fingerprint</span></button>
     <button data-mod="fp_special" class="locked"><span class="ico">S1</span><span data-es="Fingerprint Special" data-en="Fingerprint Special">Fingerprint Special</span></button>
-    <button data-mod="borrar" class="locked"><span class="ico">18</span><span data-es="Borrar avatares" data-en="Delete avatars">Borrar avatares</span></button>
+    <button data-mod="borrar" class="locked" data-min-role="coadmin"><span class="ico">18</span><span data-es="Borrar avatares" data-en="Delete avatars">Borrar avatares</span></button>
     <button data-mod="name" class="locked"><span class="ico">19</span><span data-es="Cambiar nombres" data-en="Change names">Cambiar nombres</span></button>
     <button data-mod="cambiadatos" class="locked"><span class="ico">20</span><span data-es="Formulario datos" data-en="Data form">Formulario datos</span></button>
     <button data-mod="voting" class="locked"><span class="ico">21</span><span data-es="Votación" data-en="Voting">Votación</span></button>
@@ -1445,6 +1446,7 @@ pre,.out,.result { background:#101412 !important; border:1px solid #2b342e !impo
 <script>
 window.LANG = localStorage.getItem("jarx_lang") || "es";
 window.IS_ADMIN = false;
+window.USER_ROLE = "";
 window.LOCKED_SECTIONS = [];
 window.ADMIN_SETTINGS = {};
 window.ALLOW_RANGS_RAIDS = true;
@@ -1523,11 +1525,16 @@ function applyAuthUI() {
   pill.classList.toggle("on", on && !window.IS_ADMIN);
   pill.classList.toggle("admin", on && window.IS_ADMIN);
   $("#st-txt").textContent = window.IS_ADMIN ? "ADMIN"
-    : on ? T("Con sesión","Signed in") : T("Sin sesión","Not signed in");
+    : on ? (window.USER_ROLE || T("Con sesión","Signed in")) : T("Sin sesión","Not signed in");
   $("#btn-logout").disabled = !on;
   $("#btn-logout").textContent = T("Salir","Logout");
   document.querySelectorAll(".admin-only").forEach(el => {
     el.style.display = (on && window.IS_ADMIN) ? "" : "none";
+  });
+  document.querySelectorAll("[data-min-role]").forEach(el => {
+    const rank = {user:0, ranger:1, coadmin:2, admin:3};
+    const need = rank[el.dataset.minRole] ?? 3;
+    el.classList.toggle("locked", !on || (rank[window.USER_ROLE] ?? -1) < need);
   });
   document.querySelectorAll("nav button").forEach(b => {
     const mod = b.dataset.mod;
@@ -1663,6 +1670,7 @@ $("#lg-btn").onclick = () => run(async () => {
   if (r.ok) {
     window.RC_USER = u; window.RC_PASS = p; window.RC_UFIELD = r.working_field || "username";
     window.IS_ADMIN = !!r.admin;
+    window.USER_ROLE = r.role || (r.admin ? "admin" : "user");
     if (!window.IS_ADMIN && r.cookies && r.cookies.includes("runacode_session"))
       toast(T("Sesión del sitio vinculada","Target session bound"),"ok");
     msgBox.textContent = ""; $("#lg-pass").value = "";
@@ -2767,6 +2775,32 @@ function renderUesScanned() {
   load();
 }
 
+function renderAdminRoles() {
+  if (!window.IS_ADMIN) return;
+  panel.innerHTML = `<div class="admin-banner"><span>ADMIN · ROLES</span><span class="ab-line"></span><span>ACCESO</span></div>` +
+    sectionHint(T("user = lectura · ranger = rangos/escaneos · coadmin = contenido restringido · admin = control total (aprobar, rechazar, revocar, raids, UE).",
+                  "user = read · ranger = ranges/scans · coadmin = restricted content · admin = full control (approve, deny, revoke, raids, UEs).")) +
+    `<button class="btn ghost sm" id="arol-refresh">${T("Actualizar","Refresh")}</button><div id="arol-list"></div>`;
+  const load = () => run(async () => {
+    const r = await api("/api/admin/roles", null, "GET");
+    if (!r.ok) return showError(r);
+    $("#arol-list").innerHTML = `<div class="group">` + (r.users || []).map(u => `
+      <div class="row-cell"><span class="cell-ico">${esc((u.role||"user").slice(0,2).toUpperCase())}</span>
+        <span class="cell-body"><span class="cell-title">${esc(u.username)}</span>
+        <span class="cell-sub">${esc(u.nombre||"")} ${esc(u.apellido||"")} · ${esc(u.grado||"")}</span></span>
+        <select data-role-user="${esc(u.username)}" style="width:auto;min-width:110px;font-size:12px;padding:7px">
+          ${["user","ranger","coadmin","admin"].map(x =>
+            `<option value="${x}" ${(u.role||"user")===x?"selected":""}>${x}</option>`).join("")}
+        </select></div>`).join("") + `</div>`;
+    $("#arol-list").querySelectorAll("[data-role-user]").forEach(sel => sel.onchange = () => run(async () => {
+      const res = await api("/api/admin/roles", {username:sel.dataset.roleUser, role:sel.value});
+      toast(res.ok ? sel.dataset.roleUser + " → " + sel.value : "Error", res.ok ? "ok" : "err");
+      load();
+    }));
+  });
+  $("#arol-refresh").onclick = load; load();
+}
+
 let ADMIN_TAB = "requests";
 function renderAdminRequests() {
   if (!window.IS_ADMIN) return;
@@ -2865,7 +2899,8 @@ function renderLockdown() {
   if (!window.IS_ADMIN) return;
   const labels = {
     students:"Mis estudiantes", users:"Users (perfiles)", ue_students:"Estudiantes por UE",
-    ues:"UE registradas", ues_scanned:"Unidades educativas escaneadas", users_activity:"Usuarios (actividad)",
+    ues:"UE registradas", ues_scanned:"Unidades educativas escaneadas",
+    users_activity:"Usuarios (actividad)", admin_roles:"Roles de acceso",
     target_session:"Sesión objetivo", idor:"Ver usuario", mobile:"Token móvil", upload:"Subir avatar",
     oracle:"Cédula", bulk:"Enumerar", mobile_bola:"Comparar estudiantes", comms:"Bandeja",
     dece:"DECE", dece_dir:"Directorio", xss:"Texto reflejado", route_xss:"Enlace con código",
@@ -3359,6 +3394,7 @@ const MODULES = {
   ue_students: renderUeStudents,
   admin_ues: renderAdminUes,
   admin_users_activity: renderAdminUsersActivity,
+  admin_roles: renderAdminRoles,
   admin_ues: renderAdminUes,
   ues_scanned: renderUesScanned,
   admin_requests: renderAdminRequests,

@@ -250,9 +250,11 @@ def protect_api_routes():
     """Require a validated session before any API can read or mutate data."""
     if not request.path.startswith("/api/"):
         return None
-    if request.path in ("/api/login", "/api/login/diagnose", "/api/access/request",
+    if request.path in ("/api/login", "/api/login/diagnose",
                         "/api/status", "/api/panel/resolve", "/api/panel/target"):
         return None
+    if any(request.path.startswith(p) for p in SENSITIVE_ENDPOINTS) and not is_admin():
+        return jsonify(ok=False, error="Solo administrador", denied=True), 403
     try: jarx_db.track_activity(_current_username(), request.method + " " + request.path,
                                 _current_target())
     except Exception: pass
@@ -306,8 +308,39 @@ def audit(event: str, detail: str = "", level: str = "info") -> None:
         pass
 
 
+def current_role() -> str:
+    if read_signed_cookie("rc_admin") == "1":
+        return "admin"
+    u = _current_username() or ""
+    sid = sid_from_request()
+    if u in ADMIN_USERS:
+        return "admin"
+    try:
+        r = jarx_db.get_role(u, sid)
+        if r:
+            return r
+    except Exception:
+        pass
+    return ""
+
+
 def is_admin() -> bool:
-    return read_signed_cookie("rc_admin") == "1"
+    return current_role() == "admin"
+
+
+def is_coadmin() -> bool:
+    return current_role() in ("coadmin", "admin")
+
+
+def is_ranger() -> bool:
+    return current_role() in ("ranger", "coadmin", "admin")
+
+
+SENSITIVE_ENDPOINTS = (
+    "/api/lockdown", "/api/admin/", "/api/access/request",
+    "/api/users/scan", "/api/fingerprint/special",
+    "/api/probe/racer", "/api/probe/new/ssrf",
+)
 
 
 def locked_sections() -> list[str]:
@@ -368,6 +401,8 @@ def check_raids(section: str = "raids", flag: str | None = None):
     r = check_locked(section)
     if r:
         return r
+    if not is_ranger():
+        return jsonify(ok=False, error="Rangos requieren rol ranger/coadmin/admin", denied=True), 403
     try:
         if not jarx_db.allow_rangs_raids():
             return jsonify(ok=False, error="Rangos y raids desactivados por el admin",
@@ -380,11 +415,16 @@ def check_raids(section: str = "raids", flag: str | None = None):
     return None
 
 
+def _sess_key(sid: str) -> str:
+    return sid + "|" + _current_target()
+
+
 def get_session(sid: str) -> requests.Session:
+    key = _sess_key(sid)
     with _sessions_lock:
-        if sid not in _sessions:
-            _sessions[sid] = requests.Session()
-        return _sessions[sid]
+        if key not in _sessions:
+            _sessions[key] = requests.Session()
+        return _sessions[key]
 
 
 def scrub(text: str, limit: int | None = None) -> str:
@@ -890,9 +930,22 @@ def api_panel_target():
                    mobile=(base or TARGET) + "/runapimovil/public")
 
 
+@app.route("/api/admin/roles", methods=["GET", "POST"])
+def api_admin_roles():
+    if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403
+    if request.method == "POST":
+        b = request.get_json(force=True)
+        try:
+            jarx_db.set_role(b.get("username", ""), b.get("role", "user"))
+        except Exception as e:
+            return jsonify(ok=False, error=str(e)), 400
+    return jsonify(ok=True, roles=list(jarx_db.ROLES),
+                   users=jarx_db.list_allowed_with_roles())
+
+
 @app.route("/api/admin/ues", methods=["GET"])
 def api_admin_ues():
-    if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403
+    if not is_coadmin(): return jsonify(ok=False, error="Requiere coadmin/admin"), 403
     try: return jsonify(ok=True, ues=jarx_db.list_ues())
     except Exception as e: return jsonify(ok=False, error=redact(str(e))), 500
 
@@ -900,7 +953,7 @@ def api_admin_ues():
 @app.route("/api/admin/ues/scan", methods=["POST"])
 def api_admin_ues_scan():
     """Admin: run jarx/scan_ues.py to discover Runachay UEs and write UE.json."""
-    if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403
+    if not is_coadmin(): return jsonify(ok=False, error="Requiere coadmin/admin"), 403
     script = os.path.join(HERE, "scan_ues.py")
     if not os.path.isfile(script):
         return jsonify(ok=False, error="scan_ues.py no encontrado"), 500
@@ -980,7 +1033,7 @@ def api_admin_ues_import():
 
 @app.route("/api/admin/users-activity", methods=["GET"])
 def api_admin_users_activity():
-    if not is_admin(): return jsonify(ok=False, error="Solo admin"), 403
+    if not is_coadmin(): return jsonify(ok=False, error="Requiere coadmin/admin"), 403
     try:
         return jsonify(ok=True, activity=jarx_db.list_activity(),
                        allowed=jarx_db.list_allowed())
@@ -1005,6 +1058,8 @@ def api_status():
     return jsonify(
         ok=True,
         admin=is_admin(),
+        role=current_role(),
+        target=_current_target(),
         authed=is_admin() or is_authorized(),
         admin_user=ADMIN_USER,
         target_cookies=list(get_session(sid).cookies.get_dict().keys()),
@@ -1095,7 +1150,7 @@ def do_target_login(username: str, password: str, sid: str) -> bool:
                        timeout=25, allow_redirects=False, verify=False)
             if is_login_success(r, s):
                 with _sessions_lock:
-                    _sessions[sid] = s
+                    _sessions[_sess_key(sid)] = s
                 audit("target_login", f"field={field} cookies={list(s.cookies.get_dict().keys())}", "info")
                 return True
         except Exception:
@@ -2056,8 +2111,8 @@ def api_users_profile(uid: int):
 @app.route("/api/users/scan", methods=["POST"])
 def api_users_scan():
     """Scan /public/buscarusuario/{id} for one ID or a range and store every field."""
-    if not is_admin():
-        return jsonify(ok=False, error="Solo administrador puede escanear", denied=True), 403
+    if not is_admin() and not is_ranger():
+        return jsonify(ok=False, error="Escaneo requiere rol ranger/coadmin/admin", denied=True), 403
     b = request.get_json(force=True)
     start = b.get("start", b.get("id"))
     end = b.get("end", start)
