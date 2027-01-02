@@ -231,6 +231,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
   <span class="pill target" id="target-pill"></span>
   <div class="spacer"></div>
   <button class="btn-top" id="btn-neon">NEON</button>
+  <button class="btn-top" id="btn-admin-check" title="Verificar sesión admin">ADMIN</button>
   <button class="btn-top" id="btn-lang">ES/EN</button>
   <div class="pill" id="status-pill"><span class="dot"></span><span id="st-txt">Sin sesión</span></div>
   <button class="btn-top" id="btn-logout" disabled>Salir</button>
@@ -441,7 +442,8 @@ function authUI(){
   $("#btn-logout").disabled=!on;
   $("#login-mask").classList.toggle("show",!(on||DENIED));
   $("#denied-mask").classList.toggle("show",!!DENIED);
-  document.querySelectorAll(".admin-only").forEach(e=>e.style.display=(on&&IS_ADMIN)?"":"none");
+  document.querySelectorAll(".admin-only").forEach(e=>e.style.setProperty("display",(on&&IS_ADMIN)?"":"none","important"));
+  document.querySelectorAll("nav .g.admin-only").forEach(e=>e.style.setProperty("display",(on&&IS_ADMIN)?"":"none","important"));
   document.querySelectorAll("nav button").forEach(b=>{
     const m=b.dataset.mod;if(!m)return;
     const need=RANK[b.dataset.min||"user"]??0;
@@ -463,6 +465,13 @@ function go(mod){
 if(localStorage.getItem("jarx_neon")==="red")document.body.classList.add("neon-red");
 $("#btn-neon").onclick=()=>{const on=document.body.classList.toggle("neon-red");localStorage.setItem("jarx_neon",on?"red":"off")};
 $("#btn-lang").onclick=()=>{localStorage.setItem("jarx_lang",LANG()==="es"?"en":"es");location.reload()};
+$("#btn-admin-check").onclick=()=>run(async()=>{
+  const r=await api("/api/status",null,"GET");
+  IS_ADMIN=!!r.admin;ROLE=r.role||(IS_ADMIN?"admin":"user");
+  if(IS_ADMIN)localStorage.setItem("jarx_admin","1");
+  authUI();toast(IS_ADMIN?"ADMIN activo · menú actualizado":"No hay sesión ADMIN: entra con JARX_ADMIN_USER / JARX_PASS",
+    IS_ADMIN?"ok":"err");
+},"Verificando admin…");
 $("#lg-btn").onclick=()=>run(async()=>{
   const u=$("#lg-user").value.trim(),p=$("#lg-pass").value;
   if(!u||!p)return $("#login-msg").textContent="Completa ambos campos";
