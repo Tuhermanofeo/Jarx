@@ -1,0 +1,17 @@
+# Secrets — NEVER commit
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Runtime artifacts / dumps
+__pycache__/
+*.pyc
+*.pyo
+users.json
+*.log
+*.csv
+*.tmp
+*.bak
