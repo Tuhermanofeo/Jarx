@@ -601,7 +601,7 @@ def students_for(sid: str) -> list[int]:
             "https://nuevoshorizontes.runacode.com/public/cargarestudiante",
             cookies={"runacode_session": sid},
             headers={"User-Agent": "Mozilla/5.0", "Accept-Encoding": "identity"},
-            timeout=10, verify=False,
+            timeout=10, verify=True,
         )
         if r.status_code == 200:
             ids = re.findall(r"cambioestudiante/(\d+)", r.text)

@@ -9,12 +9,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
 import secrets
 import select
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -29,11 +31,9 @@ else:
     pty = None
 
 import requests
-import urllib3
 from bs4 import BeautifulSoup
 from flask import Flask, jsonify, request, send_from_directory, redirect
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+from werkzeug.security import check_password_hash
 
 try:
     import db as jarx_db
@@ -59,9 +59,11 @@ def _load_env_key() -> None:
 
 
 _load_env_key()
-ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "0503305658")
-ADMIN_PASS = os.environ.get("JARX_PASS") or os.environ.get("JARX_ADMIN_PASS") or "elyogelioespro15"
-ADMIN_USERS = {"0503305658", "Jeremy67javier", ADMIN_USER}
+ADMIN_USER = os.environ.get("JARX_ADMIN_USER", "").strip()
+ADMIN_PASS_HASH = os.environ.get("JARX_ADMIN_HASH", "").strip()
+if not ADMIN_USER or not ADMIN_PASS_HASH:
+    raise RuntimeError("JARX_ADMIN_USER and JARX_ADMIN_HASH are required")
+ADMIN_USERS = {ADMIN_USER}
 SESSION_SECRET = (os.environ.get("JARX_SESSION_SECRET") or secrets.token_urlsafe(48)).encode()
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
@@ -189,7 +191,6 @@ def anon() -> requests.Session:
     s = requests.Session()
     s.headers.update({"User-Agent": UA, "Accept": "application/json",
                       "X-Requested-With": "XMLHttpRequest", "Accept-Encoding": "identity"})
-    s.verify = False
     return s
 
 
@@ -225,7 +226,7 @@ def proxy(method, url, *, s=None, headers=None, data=None, params=None,
     try:
         r = (s or anon()).request(method, url, headers=h, data=data, params=params,
                                   files=files, json=json_body, timeout=timeout,
-                                  allow_redirects=False, verify=False)
+                                  allow_redirects=False, verify=True)
         body = r.text or ""
         return {"ok": True, "status": r.status_code, "text": scrub(body),
                 "raw_len": len(body), "headers": dict(r.headers),
@@ -578,8 +579,8 @@ def login():
         if len(hits) > 10:
             return jsonify(ok=False, error="Demasiados intentos, espera 60s"), 429
     if u in ADMIN_USERS:
-        if p != ADMIN_PASS:
-            return jsonify(ok=False, error="Contraseña de administrador incorrecta (JARX_PASS)"), 401
+        if not check_password_hash(ADMIN_PASS_HASH, p):
+            return jsonify(ok=False, error="Contraseña de administrador incorrecta"), 401
         s = sid()
         with _auth_lock:
             _authorized[s] = u
@@ -1268,9 +1269,28 @@ def ssrf():
     err = gate("ssrf", "admin")
     if err: return err
     url = str(request.get_json(force=True).get("url") or "").strip()
-    host = (urllib.parse.urlparse(url).hostname or "").lower()
-    bad = ("localhost", "127.0.0.1", "::1", "0.0.0.0", "169.254.169.254", "10.", "192.168.")
-    if urllib.parse.urlparse(url).scheme not in ("http", "https") or any(host == b or host.startswith(b) for b in bad):
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in ("http", "https") or not host or parsed.username or parsed.password:
+        return jsonify(ok=False, error="URL no permitida"), 400
+    try:
+        port = parsed.port
+    except ValueError:
+        return jsonify(ok=False, error="URL no permitida"), 400
+    port = port or (443 if parsed.scheme == "https" else 80)
+    try:
+        addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        return jsonify(ok=False, error="Host no resoluble"), 400
+    resolved = set()
+    for family, _, _, _, sockaddr in addresses:
+        if family not in (socket.AF_INET, socket.AF_INET6):
+            continue
+        ip = ipaddress.ip_address(sockaddr[0])
+        if not ip.is_global:
+            return jsonify(ok=False, error="URL no permitida"), 400
+        resolved.add(ip)
+    if not resolved:
         return jsonify(ok=False, error="URL no permitida"), 400
     return jsonify(**proxy("GET", url, s=anon(), timeout=8))
 
