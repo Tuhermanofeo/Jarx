@@ -1472,10 +1472,14 @@ def lockdown():
         audit("lockdown", ", ".join(sorted(sections)), "warn")
     with _state_lock:
         cfg = dict(_admin_settings)
+    try:
+        master = jarx_db.allow_rangs_raids()
+        flags = jarx_db.raid_flags()
+    except Exception:
+        master, flags = True, {}
     return jsonify(ok=True, sections=sorted(_lockdown["sections"]), is_admin=is_admin(),
                    lockable=LOCKABLE, settings=cfg,
-                   allow_rangs_raids=jarx_db.allow_rangs_raids() if hasattr(jarx_db, "allow_rangs_raids") else True,
-                   raid_flags=jarx_db.raid_flags() if hasattr(jarx_db, "raid_flags") else {})
+                   allow_rangs_raids=master, raid_flags=flags)
 
 
 @app.route("/api/admin/requests")
