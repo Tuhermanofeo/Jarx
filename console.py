@@ -150,7 +150,7 @@ def current_role() -> str:
     u = current_username()
     if not u and read_cookie("rc_admin") != "1":
         return ""
-    if u in ADMIN_USERS or read_cookie("rc_admin") == "1":
+    if u in ADMIN_USERS or read_cookie("rc_admin") == "1" or _authorized.get(sid()) in ADMIN_USERS:
         return "admin"
     try:
         return jarx_db.get_role(u, sid()) or "user"
@@ -1359,6 +1359,56 @@ def users_scan():
     audit("users_scan", f"{st}-{en} saved={saved}", "info")
     return jsonify(ok=True, range=[st, en], saved=saved, failed=failed,
                    total=jarx_db.users_count(), samples=samples)
+
+
+@app.route("/api/users/scan-fast", methods=["POST"])
+def users_scan_fast():
+    """Concurrent server-side scan of /buscarusuario/{id}: saves global + per-UE in one call."""
+    if current_role() not in ROLE_RANK:
+        return jsonify(ok=False, error="Sin sesión"), 403
+    b = request.get_json(force=True)
+    ids = [str(x).strip() for x in
+           (b.get("ids") if isinstance(b.get("ids"), list) else
+            re.split(r"[,\s;]+", str(b.get("ids") or ""))) if str(x).strip()]
+    if b.get("start") is not None and b.get("end") is not None:
+        a, z = int(b["start"]), int(b["end"])
+        if a > z: a, z = z, a
+        if z - a > 2000:
+            return jsonify(ok=False, error="Máx 2000 IDs"), 400
+        ids = [str(i) for i in range(a, z + 1)]
+    ids = list(dict.fromkeys(ids))[:2000]
+    if not ids:
+        return jsonify(ok=False, error="Sin IDs"), 400
+    workers = max(1, min(int(b.get("workers") or 8), 12))
+    base, s = target_base(), get_session(sid())
+    lock = threading.Lock()
+    out, saved = [], 0
+
+    def one(uid):
+        nonlocal saved
+        r = proxy("GET", f"{base}/public/buscarusuario/{urllib.parse.quote(uid)}",
+                  s=s, timeout=12)
+        rec = parse_json(r.get("text", "")) if r.get("ok") else None
+        if not isinstance(rec, dict) or rec.get("id") is None:
+            return {"id": uid, "status": r.get("status"), "saved": False}
+        rid = int(rec["id"])
+        try:
+            jarx_db.save_user(rid, rec)
+            jarx_db.save_ue_student(base, rid, rec)
+            with lock:
+                saved += 1
+                if len(out) < 2000:
+                    out.append(rec)
+            return {"id": uid, "status": 200, "saved": True}
+        except Exception as e:
+            return {"id": uid, "status": 200, "saved": False, "error": redact(str(e))}
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(one, ids))
+    audit("scan_fast", f"{saved}/{len(ids)} ue={base}", "info")
+    return jsonify(ok=True, total=len(ids), saved=saved,
+                   failed=len(ids) - saved, users=out, results=results[:50],
+                   ue=base, vault=jarx_db.users_count())
 
 
 @app.route("/api/users/store", methods=["POST"])

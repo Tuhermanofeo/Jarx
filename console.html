@@ -432,7 +432,9 @@ function loading(on,text){
 async function run(fn,label){loading(true,label);try{return await fn()}finally{loading(false)}}
 const RANK={user:0,ranger:1,coadmin:2,admin:3};
 function authUI(){
-  const on=(IS_ADMIN||RC_USER)&&!DENIED;
+  const on=(IS_ADMIN||RC_USER||localStorage.getItem("jarx_admin")==="1")&&!DENIED;
+  if(!IS_ADMIN&&localStorage.getItem("jarx_admin")==="1")IS_ADMIN=true;
+  if(!ROLE&&IS_ADMIN)ROLE="admin";
   $("#status-pill").classList.toggle("on",on&&!IS_ADMIN);
   $("#status-pill").classList.toggle("admin",on&&IS_ADMIN);
   $("#st-txt").textContent=IS_ADMIN?"ADMIN":on?(ROLE||"Sesión"):"Sin sesión";
@@ -466,6 +468,7 @@ $("#lg-btn").onclick=()=>run(async()=>{
   if(!u||!p)return $("#login-msg").textContent="Completa ambos campos";
   const r=await api("/api/login",{user:u,password:p});
   if(r.ok){IS_ADMIN=!!r.admin;ROLE=r.role||(r.admin?"admin":"user");RC_USER=u;RC_PASS=p;
+    if(IS_ADMIN)localStorage.setItem("jarx_admin","1");
     $("#login-msg").textContent="";
     $("#boot-splash").classList.add("show");
     await new Promise(z=>setTimeout(z,850));
@@ -487,7 +490,8 @@ $("#rq-send").onclick=()=>run(async()=>{
   $("#req-msg").style.color=r.ok?"var(--green)":"var(--red)";
   $("#req-msg").textContent=r.ok?"Solicitud enviada al panel de admin":(r.error||"Error");
 });
-$("#btn-logout").onclick=()=>run(async()=>{await api("/api/logout",{});IS_ADMIN=false;ROLE="";DENIED=false;authUI()});
+$("#btn-logout").onclick=()=>run(async()=>{await api("/api/logout",{});IS_ADMIN=false;ROLE="";DENIED=false;
+  localStorage.removeItem("jarx_admin");authUI()});
 const psMode=$("#ps-mode");
 psMode.onchange=()=>{$("#ps-url-box").style.display=psMode.value==="url"?"":"none";
   $("#ps-ced-box").style.display=psMode.value==="cedula"?"":"none"};
@@ -816,21 +820,17 @@ MODULES.users=()=>{
   $("#us-clr").onclick=()=>{UsersStore.clear();renderList();toast("Borrado local (Neon intacto)","info")};
   $("#us-stop").onclick=()=>{US_STOP=true;toast("Deteniendo…","info")};
   $("#us-go").onclick=()=>run(async()=>{
-    US_STOP=false;const m=$("#us-mode").value;let ids=[];
-    if(m==="range"){const a=+$("#us-a").value,b=+$("#us-b").value;for(let i=Math.min(a,b);i<=Math.max(a,b);i++)ids.push(String(i))}
-    else if(m==="list")ids=$("#us-ids").value.split(/[,\s]+/).filter(Boolean);
-    else ids=[$("#us-one").value.trim()];
-    const w=Math.min(8,Math.max(1,+$("#us-w").value||3)),dl=+$("#us-d").value||0,skip=$("#us-skip").checked;
-    const q=ids.slice(),stats={ok:0,skip:0,err:0,done:0};
-    const worker=async()=>{while(q.length&&!US_STOP){const id=q.shift();
-      if(skip&&UsersStore.has(id)){stats.skip++;stats.done++;continue}
-      const r=await api("/api/idor/user",{id});
-      if(r.ok&&r.parsed?.id){UsersStore.put(r.parsed);api("/api/users/store",r.parsed);stats.ok++}else stats.err++;
-      stats.done++;$("#us-prog").textContent=`${stats.done}/${ids.length} · ok=${stats.ok} skip=${stats.skip} err=${stats.err}`;
-      if(dl)await new Promise(z=>setTimeout(z,dl));
-    }};
-    await Promise.all(Array.from({length:Math.min(w,q.length||1)},worker));
-    renderList();toast(`ok=${stats.ok} skip=${stats.skip} err=${stats.err}`,"ok");
+    const m=$("#us-mode").value,w=Math.min(12,Math.max(1,+$("#us-w").value||8));
+    const body={workers:w};
+    if(m==="range"){body.start=+$("#us-a").value;body.end=+$("#us-b").value}
+    else if(m==="list")body.ids=$("#us-ids").value.trim();
+    else body.ids=[$("#us-one").value.trim()];
+    $("#us-prog").textContent="Escaneando y guardando en Neon…";
+    const r=await api("/api/users/scan-fast",body);
+    if(!r.ok)return toast(r.error||"Error","err");
+    (r.users||[]).forEach(u=>{try{UsersStore.put(u)}catch{}});
+    $("#us-prog").textContent=`${r.saved}/${r.total} guardados en Neon · UE ${r.ue} · vault ${r.vault}`;
+    renderList();toast(`${r.saved}/${r.total} guardados`,"ok");
   },"Escaneando…");
   renderList();
 };
@@ -983,12 +983,20 @@ $("#mobile-drawer").onclick=e=>{if(e.target.id==="mobile-drawer")$("#mobile-draw
     $("#login-mask").classList.remove("show");$("#panel-setup-mask").classList.add("show");
     if(localStorage.getItem("jarx_ue"))$("#ps-url").value=localStorage.getItem("jarx_ue");
   }
-  const r=await api("/api/status",null,"GET");
-  if(r.ok){IS_ADMIN=!!r.admin;ROLE=r.role||"user";LOCKED=r.locked||[];
-    const l=await api("/api/lockdown",null,"GET");if(l.ok){LOCKED=l.sections||[];SETTINGS=l.settings||{};
+  const boot=async()=>{
+    const r=await api("/api/status",null,"GET");
+    if(!r.ok)return;
+    const adm=!!r.admin||localStorage.getItem("jarx_admin")==="1";
+    IS_ADMIN=adm;ROLE=r.role||(adm?"admin":"user");LOCKED=r.locked||[];
+    if(!adm&&localStorage.getItem("jarx_admin")==="1")localStorage.removeItem("jarx_admin");
+    const l=await api("/api/lockdown",null,"GET");
+    if(l.ok){LOCKED=l.sections||[];SETTINGS=l.settings||{};
       ALLOW_RAIDS=!!l.allow_rangs_raids;RAID_FLAGS=l.raid_flags||{}}
-    authUI();if(r.authed)go("home");
-  }
+    authUI();if(r.authed||adm)go("home");
+  };
+  await boot();
+  setInterval(async()=>{const r=await api("/api/status",null,"GET");
+    if(r.ok&&r.admin){IS_ADMIN=true;ROLE="admin";authUI()}},60000);
 })();
 </script>
 </body>
